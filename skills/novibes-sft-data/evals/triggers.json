@@ -1,0 +1,14 @@
+[
+ {"query": "prepare my support chats for fine-tuning a chat model", "should_trigger": true},
+ {"query": "apply the Qwen chat template to my dataset and mask the prompt out of the loss", "should_trigger": true},
+ {"query": "convert my alpaca instruction/input/output json into messages format for SFT", "should_trigger": true},
+ {"query": "my fine-tuned llama never stops generating, is the EOS token in my training data?", "should_trigger": true},
+ {"query": "check that my SFT data does not overlap with the benchmark I will report on", "should_trigger": true},
+ {"query": "is there a duplicate BOS token in my tokenized training set", "should_trigger": true},
+ {"query": "split passed on the llm track, what is next", "should_trigger": true},
+ {"query": "ShareGPT conversations to chat template tokens with assistant-only labels", "should_trigger": true},
+ {"query": "build a DPO dataset of chosen and rejected answers", "should_trigger": false},
+ {"query": "write a better system prompt for our support bot without training anything", "should_trigger": false},
+ {"query": "tokenize this pretraining corpus of web pages into shards", "should_trigger": false},
+ {"query": "train a gradient boosting model on the churn table", "should_trigger": false}
+]

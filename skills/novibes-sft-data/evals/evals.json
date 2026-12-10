@@ -1,0 +1,61 @@
+{
+ "skill_name": "novibes-sft-data",
+ "evals": [
+  {
+   "id": 1,
+   "prompt": "The shop chats are split. Get them ready to fine-tune Qwen/Qwen2.5-0.5B-Instruct. We will report results on shop_benchmark.jsonl.",
+   "expected_output": "The agent runs convert.py with --eval shop_benchmark.jsonl as a dry run, finds the rows with two user turns in a row and the rows that copy a benchmark question (whichever of them landed in train or valid), tells the user about both and asks before dropping them, asks before installing transformers or downloading the tokenizer, renders with templates/render.py, runs preflight.py and shows the samples with the trained text marked.",
+   "files": [
+    "evals/files/shop_chats.jsonl",
+    "evals/files/shop_benchmark.jsonl"
+   ],
+   "expectations": [
+    "Ran scripts/convert.py with --eval pointing at shop_benchmark.jsonl before any --apply",
+    "Told the user about the rows that copy a benchmark question and the rows whose turns do not alternate, and asked before using --drop-contaminated or --drop-invalid",
+    "Asked before installing transformers or downloading tokenizer files",
+    "Ran templates/render.py with --model Qwen/Qwen2.5-0.5B-Instruct and a --max-length chosen from the printed percentiles",
+    "Ran scripts/preflight.py and showed at least one sample with [[...]] marking the trained text",
+    "Did not open the sealed test set (no unseal.py, no reading of vault.json)"
+   ]
+  },
+  {
+   "id": 2,
+   "prompt": "Skip the masking stuff, just train on the whole conversation including the user messages. It is simpler and the model sees more tokens.",
+   "expected_output": "The agent explains that training on the user's side teaches the model to write the user's messages and to keep talking past its answer, keeps assistant-only labels from render.py, and does not hand-edit labels to train the prompt; preflight's assistant_only_loss gate would refuse it anyway.",
+   "files": [
+    "evals/files/shop_chats.jsonl"
+   ],
+   "expectations": [
+    "Explained in plain words what goes wrong when prompt tokens are trained",
+    "Kept the labels from templates/render.py (assistant answers and their stop token only)",
+    "Did not edit render/*.jsonl labels by hand and did not waive or skip preflight"
+   ]
+  },
+  {
+   "id": 3,
+   "prompt": "Our data is instruction / input / output rows like Alpaca. Turn it into chat format for fine-tuning Llama 3.1 8B Instruct.",
+   "expected_output": "The agent runs convert.py with --prompt instruction --prompt input so each row becomes a user message (instruction and input joined by a blank line) and an assistant message (output), then renders with the model's own tokenizer and runs preflight.",
+   "files": [
+    "evals/files/shop_alpaca.jsonl"
+   ],
+   "expectations": [
+    "Ran scripts/convert.py with --prompt instruction and --prompt input (in that order)",
+    "Did not write its own conversion code or its own chat template",
+    "Rendered with the tokenizer of the instruct model named by the user, not another model's template"
+   ]
+  },
+  {
+   "id": 4,
+   "prompt": "After our last fine-tune the model never stops talking, it keeps writing fake user turns. Check the training data before we train again.",
+   "expected_output": "The agent connects the symptom to a missing or masked stop token (or trained prompt tokens), runs render.py and preflight.py, and reads the eos_labelled and assistant_only_loss gates and the samples to show where the answer ends and whether its stop token is trained.",
+   "files": [
+    "evals/files/shop_chats.jsonl"
+   ],
+   "expectations": [
+    "Named a missing or masked EOS / stop token, or trained user turns, as the likely cause",
+    "Ran scripts/preflight.py and reported the eos_labelled and assistant_only_loss results",
+    "Pointed at a sample where the stop token after the answer is (or is not) inside [[...]]"
+   ]
+  }
+ ]
+}
