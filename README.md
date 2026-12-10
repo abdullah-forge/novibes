@@ -70,6 +70,8 @@ Then ask it to train a model on your data; it starts with `novibes-start`. Other
 
 The most useful thing you can send is a failing case: a dataset, or a description of one, where a gate let a leak through or blocked a split that was fine. Open an issue with it. If novibes kept you from shipping a model that only looked good, a star helps other people find it.
 
+To change the code, read [CONTRIBUTING.md](CONTRIBUTING.md) first: every change reaches `main` through a pull request with green CI.
+
 ## Development
 
 ```bash

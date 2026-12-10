@@ -1,0 +1,43 @@
+name: Bug or wrong ruling
+description: A gate let a problem through, blocked something fine, or a script failed
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste private data. A few made-up rows with the same columns, or a description of the data, is enough.
+        For a security problem, report it privately instead (see SECURITY.md).
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      description: The exact command you ran
+      placeholder: python skills/novibes-split/scripts/split.py --by group --apply
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: The full output or error
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and why
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: The data
+      description: Columns, row count, what one row is (a customer, a month...), and the target
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: novibes version (plugin.json), Python version, operating system
+    validations:
+      required: true
