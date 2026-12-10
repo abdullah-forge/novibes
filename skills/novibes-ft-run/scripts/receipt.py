@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 NAME = "novibes"
-VERSION = "0.1.0"
+VERSION = "0.9.0"
 SCHEMA = NAME + ".receipt/1"
 OK, GATE_FAILED, USAGE, NO_UPSTREAM = 0, 1, 2, 3
 GENESIS = "0" * 64

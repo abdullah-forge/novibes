@@ -188,6 +188,34 @@ def check_entry_points() -> None:
             problems.append(f"{rel}: missing, or it calls no script of this repo")
 
 
+CASE_KEYS = {"schema_version", "name", "description", "tags", "plugins", "runs", "expected_outcome", "model",
+             "max_turns", "timeout_seconds", "allowed_tools", "disallowed_tools", "append_system_prompt", "env"}
+GRADER_KEYS = {"type", "weight", "arm", "pattern", "flags", "match", "target", "tool", "input_match", "min", "max",
+               "before", "after", "path", "exists", "criteria", "focus", "baseline_file"}
+GRADERS = {"regex", "tool_used", "tool_order", "file_exists", "llm", "baseline"}
+
+
+def check_evals() -> None:
+    """claude plugin eval refuses a case with an unknown key or no grader; it runs only with the user's model
+    calls, so the format is checked here (field names from code.claude.com/docs/en/plugin-evals)."""
+    for d in sorted(p for p in (ROOT / "evals").glob("*") if p.is_dir()):
+        fm = frontmatter((d / "prompt.md").read_text(encoding="utf-8")) if (d / "prompt.md").is_file() else None
+        graders = sorted((d / "graders").glob("*.md"))
+        if fm is None or not graders:
+            problems.append(f"evals/{d.name}: needs prompt.md with frontmatter and at least one graders/*.md")
+            continue
+        problems.extend(f"evals/{d.name}/prompt.md: unknown key {k}" for k in sorted(set(fm) - CASE_KEYS))
+        for g in graders:
+            gm = frontmatter(g.read_text(encoding="utf-8")) or {}
+            rel = f"evals/{d.name}/graders/{g.name}"
+            problems.extend(f"{rel}: unknown key {k}" for k in sorted(set(gm) - GRADER_KEYS))
+            if gm.get("type") not in GRADERS:
+                problems.append(f"{rel}: type {gm.get('type')!r} is not a grader type")
+            problems.extend(f"{rel}: names skill {s}, which does not exist"
+                            for s in re.findall(r"(novibes-[\w-]+)\"", gm.get("input_match", ""))
+                            if not (ROOT / "skills" / s).is_dir())
+
+
 def main() -> int:
     fix = "--fix" in sys.argv[1:]
     pack = check_manifests()
@@ -196,6 +224,7 @@ def main() -> int:
         check_skill(d, pack, fix)
     files = check_files()
     check_entry_points()
+    check_evals()
     for p in [*SHARED.glob("*.py"), *ROOT.glob("skills/*/scripts/*.py")]:
         problems.extend(f"{p.relative_to(ROOT).as_posix()}: imports {m}; gate scripts must not use the network"
                         for m in network_imports(p.read_text(encoding="utf-8")))

@@ -1,12 +1,46 @@
 [
- {"query": "the verdict says SHIP, export my fine-tune to GGUF for Ollama", "should_trigger": true},
- {"query": "merge my LoRA adapter into the base model and quantize it to Q4_K_M", "should_trigger": true},
- {"query": "does my quantized gguf still answer like the original model", "should_trigger": true},
- {"query": "write a model card for my fine-tuned model from the actual results", "should_trigger": true},
- {"query": "check the chat template and eos token inside this gguf file", "should_trigger": true},
- {"query": "can I use this fine-tune commercially given the base model license", "should_trigger": true},
- {"query": "deploy my model behind a load-balanced API on Kubernetes", "should_trigger": false},
- {"query": "fine-tune Qwen on my support chats", "should_trigger": false},
- {"query": "export my sklearn pipeline to ONNX", "should_trigger": false},
- {"query": "upload my dataset to the Hugging Face Hub", "should_trigger": false}
+ {
+  "query": "the verdict says SHIP, export my fine-tune to GGUF for Ollama",
+  "should_trigger": true
+ },
+ {
+  "query": "merge my LoRA adapter into the base model and quantize it to Q4_K_M",
+  "should_trigger": true
+ },
+ {
+  "query": "does my quantized gguf still answer like the original model",
+  "should_trigger": true
+ },
+ {
+  "query": "write a model card for my fine-tuned model from the actual results",
+  "should_trigger": true
+ },
+ {
+  "query": "check the chat template and eos token inside this gguf file",
+  "should_trigger": true
+ },
+ {
+  "query": "can I use this fine-tune commercially given the base model license",
+  "should_trigger": true
+ },
+ {
+  "query": "Reviewer 2 said SHIP on the churn model, export it so our API can load it",
+  "should_trigger": true
+ },
+ {
+  "query": "deploy my model behind a load-balanced API on Kubernetes",
+  "should_trigger": false
+ },
+ {
+  "query": "fine-tune Qwen on my support chats",
+  "should_trigger": false
+ },
+ {
+  "query": "upload my dataset to the Hugging Face Hub",
+  "should_trigger": false
+ },
+ {
+  "query": "convert my PyTorch image model to TensorRT for the Jetson",
+  "should_trigger": false
+ }
 ]

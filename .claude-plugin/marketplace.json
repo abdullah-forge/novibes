@@ -1,6 +1,6 @@
 {
   "name": "novibes",
   "owner": {"name": "novibes"},
-  "metadata": {"description": "Raw data to a model you can defend. Data cleaning, leak-free splits, tabular ML and LLM fine-tuning skills where every stage leaves a receipt and the test set opens once.", "version": "0.1.0"},
+  "metadata": {"description": "Raw data to a model you can defend. Data cleaning, leak-free splits, tabular ML and LLM fine-tuning skills where every stage leaves a receipt and the test set opens once.", "version": "0.9.0"},
   "plugins": [{"name": "novibes", "source": "./", "description": "Raw data to a model you can defend. Data cleaning, leak-free splits, tabular ML and LLM fine-tuning skills where every stage leaves a receipt and the test set opens once."}]
 }
