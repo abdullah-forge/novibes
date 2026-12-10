@@ -1,0 +1,26 @@
+# Changelog
+
+## 0.9.0 (unreleased)
+
+All 13 skills are built. The release candidate for v1.0 follows once the runs under "Not run yet" have passed.
+
+Added:
+- `novibes-verdict`: `notebook.py`, Reviewer 2 on a notebook or script alone. It runs nothing and needs no workspace, and reports leaklint's findings, cells run out of order or skipped, and test rows scored by more than one model or inside a loop.
+- `novibes-verdict`: `badge.svg` and `card.svg` next to VERDICT.md, hashed in the verdict receipt.
+- `novibes-ship`: `tabular.py`, export checks for tabular models. The export's valid predictions, score, calibrated probabilities and decisions must match the approved model, and loading it may trust only classes from scikit-learn, numpy and scipy, never a function. It writes a MODEL_CARD.md from the receipts. The ladder template got `--export` (skops) and `--predict`.
+- `evals/`: `claude plugin eval` cases. Each skill has one trigger case, three requests outside the pack must trigger no skill, and one behavior case covers a test set used to pick a model. `tools/check.py` checks their format.
+- `README.zh-CN.md`.
+- Referee lock (`shared/referee.py`). Tests, test-runner settings and listed grader scripts are hashed into the ledger. A change needs a logged unlock and a lock. It is checked by the Stop hook, a git pre-commit hook and the GitHub Action (`action.yml`), and Reviewer 2 keeps the test set sealed while a change stands.
+- `novibes-iterate`: one change per try. A change is kept only when its paired interval over seed pairs clears the noise floor and its shuffled-label run falls to chance. Every try is counted from the ledger.
+- `RULES.md` (the rules without the pack) and `INSTALL.md`.
+
+## 0.1.0
+
+The first 12 skills, from `novibes-start` to `novibes-ship` (fine-tunes): receipts and a chained ledger, audit, clean, scrub, a leak-free split with a sealed test set, the tabular ladder with leaklint and calibration, SFT data, the fine-tune plan and run, and Reviewer 2 for tabular models and fine-tunes. Not tagged.
+
+## Not run yet
+
+- One fine-tune end to end on a free Colab T4 (`train.py` has never been executed).
+- A real skops export of the ladder (the selftest uses a standard-library fake).
+- `claude plugin eval .` (real model calls on the owner's account).
+- The plugin install commands in README.md.
