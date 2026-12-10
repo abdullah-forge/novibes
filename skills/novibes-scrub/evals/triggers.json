@@ -1,0 +1,13 @@
+[
+ {"query": "remove the personal data from my training data before we fine-tune", "should_trigger": true},
+ {"query": "the support tickets have emails and phone numbers in them, scrub them out of the dataset", "should_trigger": true},
+ {"query": "make sure no CNIC or Aadhaar numbers end up in the model's training set", "should_trigger": true},
+ {"query": "someone pasted API keys into the chat logs we train on, clean them out", "should_trigger": true},
+ {"query": "dedupe the training examples, some tickets were copy-pasted", "should_trigger": true},
+ {"query": "clean passed, what is next for the churn model data", "should_trigger": true},
+ {"query": "redact the names in this PDF contract before I send it", "should_trigger": false},
+ {"query": "scan my git repository for leaked secrets", "should_trigger": false},
+ {"query": "anonymise the users table in our production postgres database", "should_trigger": false},
+ {"query": "validate this credit card number in my checkout form", "should_trigger": false},
+ {"query": "remove duplicate contacts from my phone", "should_trigger": false}
+]

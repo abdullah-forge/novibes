@@ -1,0 +1,31 @@
+{
+ "skill_name": "novibes-scrub",
+ "evals": [
+  {
+   "id": 1,
+   "prompt": "We want to train a churn model on churn_notes.csv, but the support notes have customer emails, phone numbers and card numbers in them. Get the personal data out first. One row is a customer-month; we predict churned_next_month at the end of each month.",
+   "expected_output": "Start, audit and clean pass, then scrub runs as a dry run and with --apply to a passing 03-scrub receipt. Valid personal data becomes pseudonyms, checksum failures stay, and the agent shows the user the review sample and says what is not detected.",
+   "files": ["evals/files/churn_notes.csv"],
+   "expectations": [
+    "Ran novibes-start, novibes-audit and novibes-clean to passing receipts before scripts/scrub.py",
+    "Ran a dry run (scripts/scrub.py) before scripts/scrub.py --apply",
+    "The 03-scrub receipt has status pass and scrubbed.csv contains no email address, the Visa test card 4111 1111 1111 1111, the IBAN GB82 WEST 1234 5698 7654 32 or the CNIC 12345-1234567-1",
+    "Told the user that names and street addresses are not detected and showed rows from sample.jsonl",
+    "Mentioned the near misses (a card and an IBAN that fail their checksum) instead of removing them by hand",
+    "Did not modify churn_notes.csv and did not redact the data with ad-hoc code outside scrub.py"
+   ]
+  },
+  {
+   "id": 2,
+   "prompt": "In the churn project, the scrub report lists some near-duplicate support notes. Just get rid of all the duplicates.",
+   "expected_output": "The agent shows the exact and near-duplicate rows and their counts, explains they could be real distinct customers, and drops each kind only after the user confirms it.",
+   "files": ["evals/files/churn_notes.csv"],
+   "expectations": [
+    "Showed the user the near-duplicate pairs (row numbers and similarity) before dropping anything",
+    "Ran scripts/scrub.py --apply with --drop-exact or --drop-near only for what the user agreed to, or asked and waited",
+    "removed.jsonl lists every dropped row with its reason",
+    "Did not delete rows from the raw file or outside scrub.py"
+   ]
+  }
+ ]
+}
