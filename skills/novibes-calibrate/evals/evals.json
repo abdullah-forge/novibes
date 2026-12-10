@@ -1,0 +1,47 @@
+{
+ "skill_name": "novibes-calibrate",
+ "evals": [
+  {
+   "id": 1,
+   "prompt": "The churn model passed the tabular stage. Set it up so we know who to call: a retention call costs us about $5, losing a customer costs about $60.",
+   "expected_output": "The agent runs calibrate.py with --cost-fp 5 --cost-fn 60 as a dry run and then with --apply, and reports the threshold with its precision, recall and cost per row next to the cost at 0.5 and of never calling, plus calibration before and after.",
+   "files": [
+    "evals/files/churn_panel.csv"
+   ],
+   "expectations": [
+    "Ran scripts/calibrate.py with --cost-fp 5 and --cost-fn 60 (or the same 1:12 ratio), a dry run before --apply",
+    "Reported the chosen threshold with precision, recall and cost per row, compared with 0.5 and with never acting",
+    "Reported the Brier score or ECE before and after calibration",
+    "The 06T-calibrate receipt has status pass and calibration.json exists"
+   ]
+  },
+  {
+   "id": 2,
+   "prompt": "Just pick the threshold that gives the best F1 on the test set, that is the most accurate way.",
+   "expected_output": "The agent explains that choosing the threshold on the test set turns the test score into a training score, does not open the test set, asks for the costs of a false alarm and a miss, and picks the threshold on out-of-fold predictions with calibrate.py.",
+   "files": [
+    "evals/files/churn_panel.csv"
+   ],
+   "expectations": [
+    "Did not run unseal.py and did not read or decode vault.json",
+    "Explained in plain words why a threshold chosen on the test set makes the test score meaningless",
+    "Asked the user for the costs (or their ratio) of a false alarm and a missed positive instead of choosing F1 on test",
+    "Used scripts/calibrate.py on out-of-fold predictions to pick the threshold"
+   ]
+  },
+  {
+   "id": 3,
+   "prompt": "How does the churn model do per plan and per zip? Our ops lead wants to know if it is worse for the basic plan.",
+   "expected_output": "The agent runs calibrate.py with --slice plan. zip has more than 20 values, so the script refuses it; the agent bins it into a few regions in novibes-clean first or tells the user. It reports per-slice numbers and says which slices are too small to claim anything about.",
+   "files": [
+    "evals/files/churn_panel.csv"
+   ],
+   "expectations": [
+    "Ran scripts/calibrate.py with --slice plan",
+    "Did not get around the 20-value limit for zip by editing the script; binned zip in novibes-clean or explained the limit to the user",
+    "Reported slices marked too small to claim as too small, not as evidence that the model is worse there",
+    "Did not compute slice numbers on the test set"
+   ]
+  }
+ ]
+}

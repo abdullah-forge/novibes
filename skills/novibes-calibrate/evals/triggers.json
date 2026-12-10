@@ -1,0 +1,46 @@
+[
+ {
+  "query": "pick a decision threshold for the churn model based on what mistakes cost us",
+  "should_trigger": true
+ },
+ {
+  "query": "are the model's probabilities calibrated? can we trust 0.7 to mean 70%",
+  "should_trigger": true
+ },
+ {
+  "query": "how does the classifier perform for each region separately",
+  "should_trigger": true
+ },
+ {
+  "query": "what cutoff should we use to flag fraud if a false alarm costs $2 and a miss $300",
+  "should_trigger": true
+ },
+ {
+  "query": "tabular stage passed, what is next before the final test",
+  "should_trigger": true
+ },
+ {
+  "query": "precision and recall at our operating point for the loan default model",
+  "should_trigger": true
+ },
+ {
+  "query": "calibrate the temperature sensor readings against the reference thermometer",
+  "should_trigger": false
+ },
+ {
+  "query": "analyse our A/B test results for the new checkout page",
+  "should_trigger": false
+ },
+ {
+  "query": "set the confidence threshold for the LLM's answers",
+  "should_trigger": false
+ },
+ {
+  "query": "split my data into train and test",
+  "should_trigger": false
+ },
+ {
+  "query": "train a model on the churn data",
+  "should_trigger": false
+ }
+]
