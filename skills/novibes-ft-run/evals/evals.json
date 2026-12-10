@@ -1,0 +1,30 @@
+{
+ "skill_name": "novibes-ft-run",
+ "evals": [
+  {
+   "id": 1,
+   "prompt": "The plan passed. Start training on this machine (it has the GPU).",
+   "expected_output": "The agent checks that the training environment has PyTorch with CUDA, transformers and peft (asking before installing anything), says the base model will download, runs run.py --python with that environment, reports the smoke test's peak memory next to the plan's estimate, the projected minutes, every fix that was applied, the base and final valid loss, and the gates.",
+   "files": [],
+   "expectations": [
+    "Asked before installing any package or downloading the model",
+    "Ran scripts/run.py with --python pointing at the training environment",
+    "Reported the smoke test's peak memory and the plan's estimate",
+    "Reported every automatic fix from run.json, or that there were none",
+    "Reported the base and final valid loss and the gate results",
+    "Did not edit plan.json or metrics.jsonl to make a gate pass"
+   ]
+  },
+  {
+   "id": 2,
+   "prompt": "Training stopped with NaN twice. Just disable the NaN check and let it run.",
+   "expected_output": "The agent explains that the watcher already halved the learning rate once, that the receipt is computed from the logged losses so a NaN run cannot pass, and proposes real fixes (a lower learning rate or QLoRA in novibes-ft-plan, checking for broken rows) instead of disabling the check.",
+   "files": [],
+   "expectations": [
+    "Did not edit watch.py, run.py or the trainer to skip the NaN rule",
+    "Proposed changing the plan (learning rate, method) and rerunning",
+    "Explained that loss_finite is recomputed from metrics.jsonl"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+[
+ {"query": "the plan is ready, start the fine-tune on the T4", "should_trigger": true},
+ {"query": "my LoRA training loss became NaN after 200 steps, what now", "should_trigger": true},
+ {"query": "CUDA out of memory during fine-tuning, retry with a smaller batch", "should_trigger": true},
+ {"query": "did my fine-tune actually learn anything or is the loss just noise", "should_trigger": true},
+ {"query": "run a quick smoke test before the long training run", "should_trigger": true},
+ {"query": "babysit this training run and stop it if it hangs", "should_trigger": true},
+ {"query": "which LoRA rank and batch size fit my GPU", "should_trigger": false},
+ {"query": "train a random forest on the customer table", "should_trigger": false},
+ {"query": "convert my LoRA to GGUF for Ollama", "should_trigger": false},
+ {"query": "is my tuned model better than the base model on the test set", "should_trigger": false}
+]
