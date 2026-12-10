@@ -32,6 +32,7 @@ import chat as CH  # noqa: E402
 import claims as C  # noqa: E402
 import receipt as R  # noqa: E402
 import referee as RF  # noqa: E402
+import svg  # noqa: E402
 import table as T  # noqa: E402
 import vault as V  # noqa: E402
 import verdict as VD  # noqa: E402
@@ -173,6 +174,7 @@ def main() -> int:
     card = card_text(out)
     outputs = [R.write_json(ws / STAGE / "verdict.json", out), ws / STAGE / "VERDICT.md", ws / STAGE / "valid_answers.jsonl"]
     outputs[1].write_text(card, encoding="utf-8")
+    outputs += svg.write(ws, out)
     rec = R.write_receipt(ws, STAGE, gates, upstream=[UPSTREAM], outputs=outputs,
                           inputs=[trainer, ws / "04-split" / "vault.json", valid_file,
                                   ws / "05L-sft-data" / "messages" / "train.jsonl"],
