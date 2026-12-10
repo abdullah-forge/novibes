@@ -4,6 +4,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 
+English | [简体中文](README.zh-CN.md)
+
 **No vibes. Just receipts.** Agent skills that take raw data to a model you can defend:
 - cleaning that accounts for every row
 - leak-free splits with a sealed test set
@@ -46,7 +48,15 @@ In Claude Code:
 
 Then ask it to train a model on your data; it starts with `novibes-start`. Other agents: copy the `skills/novibes-*` folders into the folder your agent loads skills from. No install at all: paste [RULES.md](RULES.md) into your `AGENTS.md` or `CLAUDE.md`. Details and the git hook and GitHub Action: [INSTALL.md](INSTALL.md).
 
-> **Status: under construction (v0.1, milestone M7).** v1.0 with 13 skills is planned for 2027-02-16. The plugin install commands and the fine-tuning stages have not been run end to end yet; if something fails, please [open an issue](https://github.com/abdullah-forge/novibes/issues) with the error. Numbers will appear here only after they are measured.
+Already have a notebook with a great score? Ask your agent to have Reviewer 2 read it, or run it from a clone of this repo. It runs nothing and needs no setup:
+
+```bash
+python skills/novibes-verdict/scripts/notebook.py analysis.ipynb --target churned --group
+```
+
+It reports leaks in the code (fitting before the split, target encoding, splits that ignore customers or time), cells run out of order, and a test set used to pick between models. It never says SHIP: reading code cannot test a number. The pipeline can.
+
+> **Status: v0.9.0, all 13 skills built.** v1.0 is planned for 2027-02-16. The plugin install commands, the fine-tuning stages and the plugin evals have not been run end to end yet; if something fails, please [open an issue](https://github.com/abdullah-forge/novibes/issues) with the error. Numbers will appear here only after they are measured.
 
 ## The pipeline
 
@@ -61,10 +71,12 @@ Then ask it to train a model on your data; it starts with `novibes-start`. Other
 | 05L SFT data: chat schema, benchmark overlap, chat template, loss mask | `novibes-sft-data` | ready |
 | 06L–07L Fine-tune plan, smoke test and run | `novibes-ft-plan`, `novibes-ft-run` | built, first T4 run pending |
 | 08 Honest improvement loop: one change per try, paired interval, noise floor | `novibes-iterate` | ready (tabular) |
-| 09 Reviewer 2: attack the number, open the test set once | `novibes-verdict` | ready (tabular); fine-tunes built, first T4 run pending |
-| 10 Export, verify, cards from receipts | `novibes-ship` | fine-tunes built, first T4 run pending; tabular planned |
+| 09 Reviewer 2: attack the number, open the test set once; or read a notebook alone | `novibes-verdict` | ready (tabular, notebooks); fine-tunes built, first T4 run pending |
+| 10 Export, verify, cards from receipts | `novibes-ship` | ready (tabular); fine-tunes built, first T4 run pending |
 
 **Referee lock.** Test files (found by name and folder), test-runner settings and the eval or grader scripts you list are hashed into the ledger. Changing one needs a logged reason and a lock that records what the change did. A change made outside that is reported by the Claude Code Stop hook, a git pre-commit hook or the GitHub Action, wherever you set them up, and Reviewer 2 will not open the test set while it stands. Files it does not watch, it cannot report.
+
+**The card.** Reviewer 2 writes its ruling as `VERDICT.md` and two images hashed in the same receipt: `badge.svg` for a README (`![Reviewer 2](novibes/09-verdict/badge.svg)`) and `card.svg` with the test score, its interval and the dummy's. A hand-edited image shows as changed.
 
 ## Contributing
 
@@ -75,6 +87,9 @@ The most useful thing you can send is a failing case: a dataset, or a descriptio
 ```bash
 python tools/check.py      # manifests, SKILL.md frontmatter, size limits, shared-core copies
 python tests/selftest.py   # every gate must refuse its planted defect
+claude plugin eval . --ablation none --no-publish   # cases in evals/: real model calls on your account
 ```
+
+The eval cases need Claude Code 2.1.269 or later; on Windows run them in WSL2. `--ablation none` makes the skill-trigger graders count in the score (with a no-plugin baseline arm they are only reported), and `--no-publish` keeps the report on your machine. Changes: [CHANGELOG.md](CHANGELOG.md).
 
 Gate scripts need only Python 3.10+ (standard library). License: MIT.

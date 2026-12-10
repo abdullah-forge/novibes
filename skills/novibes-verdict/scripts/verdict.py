@@ -30,6 +30,7 @@ import claims as C  # noqa: E402
 import metrics as M  # noqa: E402
 import receipt as R  # noqa: E402
 import referee as RF  # noqa: E402
+import svg  # noqa: E402
 import table as T  # noqa: E402
 import vault as V  # noqa: E402
 
@@ -238,6 +239,7 @@ def main() -> int:
     card = card_text(out)
     outputs = [R.write_json(ws / STAGE / "verdict.json", out), ws / STAGE / "VERDICT.md"]
     outputs[1].write_text(card, encoding="utf-8")
+    outputs += svg.write(ws, out)
     rec = R.write_receipt(ws, STAGE, gates, upstream=["06T-calibrate"], outputs=outputs,
                           inputs=[adapter, ws / "05T-tabular" / "cv_report.json", ws / "06T-calibrate" / "calibration.json",
                                   ws / "04-split" / "vault.json", *files.values()],
