@@ -82,7 +82,7 @@ Only when every gate passes (waived counts as passed), it writes `novibes/05T-ta
 | Exit | Meaning | Do |
 |---|---|---|
 | 0 | Dry run: every gate passes | Run with `--apply` |
-| 0 | `--apply`: written, status pass | Next: `novibes-calibrate` |
+| 0 | `--apply`: written, status pass | Next: `novibes-calibrate`; to try improvements first, `novibes-iterate` |
 | 1 | A gate failed | See step 2 |
 | 2 | No prediction files, a malformed one, or the brief's metric does not fit the task | Run the ladder; fix the file or the brief |
 | 3 | Split receipt missing, failed or stale | Rerun the stage named in the message |

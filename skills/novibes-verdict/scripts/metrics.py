@@ -140,15 +140,46 @@ def score(name: str, y, pred) -> float:
 def ci(name: str, y, pred, units=None, rounds: int = 400, seed: int = 0) -> tuple[float, float]:
     """95% bootstrap interval. units: one key per row (the entity); whole entities are resampled, because
     rows of one customer are not independent. Resamples the metric cannot use (one class only) are skipped."""
+    return _boot(lambda idx: score(name, [y[i] for i in idx], [pred[i] for i in idx]), len(y), units, rounds, seed)
+
+
+def gain_ci(name: str, y, bases, news, units=None, rounds: int = 400, seed: int = 0) -> tuple[float, float]:
+    """95% paired bootstrap interval of mean_gain (positive = better, in the metric's direction): each resample of
+    whole entities scores every run of both models, so their shared luck cancels out."""
+    at = lambda v, idx: [v[i] for i in idx]  # noqa: E731
+    return _boot(lambda idx: mean_gain(name, at(y, idx), [at(b, idx) for b in bases], [at(n, idx) for n in news]),
+                 len(y), units, rounds, seed)
+
+
+def mean_gain(name: str, y, bases, news) -> float:
+    """The gain averaged over paired runs: seed s of base against seed s of new."""
+    return statistics.fmean(gain(name, y, b, n) for b, n in zip(bases, news, strict=True))
+
+
+def gain(name: str, y, base, new) -> float:
+    """How much better new scores than base, in the metric's direction (lower MAE is a positive gain)."""
+    return (score(name, y, new) - score(name, y, base)) * (1 if METRICS[name][1] else -1)
+
+
+def chance(name: str, y, pred, rounds: int = 50) -> float:
+    """The score of these predictions once their link to the labels is broken: what learning nothing earns."""
+    rng, p, total = random.Random(0), list(pred), 0.0
+    for _ in range(rounds):
+        rng.shuffle(p)
+        total += score(name, y, p)
+    return round(total / rounds, 4)
+
+
+def _boot(stat, n: int, units, rounds: int, seed: int) -> tuple[float, float]:
     # shortcut: pure-Python resampling, a few seconds per rung at 10k rows; vectorise if 100k+ rows get slow.
     groups = {}
-    for i, u in enumerate(units if units is not None else range(len(y))):
+    for i, u in enumerate(units if units is not None else range(n)):
         groups.setdefault(u, []).append(i)
     blocks, rng, out = list(groups.values()), random.Random(seed), []
     for _ in range(rounds * 2):
         idx = [i for b in rng.choices(blocks, k=len(blocks)) for i in b]
         try:
-            out.append(score(name, [y[i] for i in idx], [pred[i] for i in idx]))
+            out.append(stat(idx))
         except (ValueError, ZeroDivisionError):
             continue
         if len(out) == rounds:

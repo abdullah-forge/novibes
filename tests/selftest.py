@@ -33,6 +33,7 @@ import metrics as M  # noqa: E402
 import twins as W  # noqa: E402
 import vault as V  # noqa: E402
 import chat as CH  # noqa: E402
+import referee as RF  # noqa: E402
 
 TESTS = []
 
@@ -813,6 +814,21 @@ def gate_scripts_never_import_the_network(tmp):
 
 
 @test
+def the_stop_hook_and_the_action_call_scripts_that_exist(tmp):
+    check = load("tools/check.py")
+    check.check_entry_points()
+    assert check.problems == [], check.problems  # this repo
+    check.ROOT = tmp
+    (tmp / "hooks").mkdir()
+    (tmp / "hooks" / "hooks.json").write_text(
+        '{"hooks": {"Stop": [{"hooks": [{"command": "py \\"${CLAUDE_PLUGIN_ROOT}/skills/x/referee.py\\""}]}]}}',
+        encoding="utf-8")
+    check.check_entry_points()
+    assert check.problems == ["hooks/hooks.json: calls skills/x/referee.py, which does not exist",
+                              "action.yml: missing, or it calls no script of this repo"], check.problems
+
+
+@test
 def split_requires_scrub(tmp):
     cleaned(tmp)
     assert run("split.py", cwd=tmp).returncode == R.NO_UPSTREAM
@@ -1242,10 +1258,12 @@ VERDICT_MODE plants a defect: peek, one_column, constant, crash, double, short."
 import csv
 import math
 import os
+import random
 import sys
 from collections import Counter
 
 MODE = os.environ.get("VERDICT_MODE", "honest")
+NOISE = float(os.environ.get("VERDICT_NOISE", "0.02"))
 FEATURES = ["support_tickets"] if MODE == "one_column" else ["support_tickets", "monthly_spend"]
 
 
@@ -1279,6 +1297,9 @@ def fit_predict(train_path, score_path, out_path):
              for r, k in ((r, (r.get("customer_id"), r.get("month"))) for r in score)]
     if MODE == "crash":
         sys.exit("boom")
+    if "--seed" in sys.argv:  # one seed of a model that is a little different on every seed
+        rnd = random.Random(int(sys.argv[sys.argv.index("--seed") + 1]))
+        preds = [min(1.0, max(0.0, q + NOISE * (rnd.random() - 0.5))) for q in preds]
     if MODE == "double":  # scores, not probabilities
         preds = [2 * q for q in preds]
     with open(out_path, "w", newline="", encoding="utf-8") as f:
@@ -1336,6 +1357,12 @@ def an_honest_model_ships_after_one_logged_open(tmp):
     out = verdict(tmp)
     assert out.returncode == R.OK and "ok   holds_when_resplit: re-split by time" in out.stdout, out.stdout + out.stderr
     assert not opens(ws) and not (ws / "09-verdict").exists()  # a dry run leaves the test set sealed
+    (tmp / "test_model.py").write_text("def test_fits():\n    assert True\n", encoding="utf-8")  # no unlock
+    out = verdict(tmp)
+    assert out.returncode == R.GATE_FAILED and "FAIL referee_locked" in out.stdout, out.stdout + out.stderr
+    out = verdict(tmp, "--apply")
+    assert "# Reviewer 2: INCONCLUSIVE" in out.stdout and not opens(ws), out.stdout  # sealed while it fails
+    (tmp / "test_model.py").unlink()
     scratch = Path(tempfile.mkdtemp())  # the verdict's temp folder, outside the project
     os.environ.update(TMP=str(scratch), TEMP=str(scratch), TMPDIR=str(scratch))
     try:
@@ -1432,7 +1459,7 @@ def the_ruling_comes_from_numbers_and_resplits_keep_units_whole(tmp):
     assert {rows[i]["t"] for i in vd.held_out("time", rows, ["c"], "t")} == {"4"}  # the latest step, 20% of rows
     assert vd.held_out("time", [{"t": "x"}, {"t": "y"}], [], "t") is None  # not a time
     assert vd.held_out("time", [{"t": "3"}] * 5, [], "t") is None  # one step: nothing left to train on
-    assert abs(vd.chance("roc_auc", [0, 1] * 50, [0.1, 0.9] * 50) - 0.5) < 0.1
+    assert abs(M.chance("roc_auc", [0, 1] * 50, [0.1, 0.9] * 50) - 0.5) < 0.1
 
 
 # ---- sft-data stage ----
@@ -1949,6 +1976,11 @@ def llm_verdict_beats_the_base_on_valid_before_the_test_set_opens_once(tmp):
     (tmp / "fake_prompts.jsonl").unlink()
     out = verdict()
     assert out.returncode == R.OK and "still sealed" in out.stdout and unseals(ws) == 0, out.stdout + out.stderr
+    (tmp / "test_answers.py").write_text("def test_x():\n    assert True\n", encoding="utf-8")  # no unlock
+    for apply in ((), ("--apply",)):
+        out = verdict(*apply)
+        assert out.returncode == R.GATE_FAILED and "FAIL referee_locked" in out.stdout and unseals(ws) == 0, out.stdout
+    (tmp / "test_answers.py").unlink()
     out = verdict("--apply", "--claimed", "0.97")
     assert out.returncode == R.OK and "# Reviewer 2: SHIP" in out.stdout and unseals(ws) == 1, out.stdout + out.stderr
     v = json.loads((ws / "09-verdict" / "verdict.json").read_text(encoding="utf-8"))
@@ -2043,6 +2075,10 @@ def ship_proves_the_export_is_the_approved_model(tmp):
     assert out.returncode == R.GATE_FAILED and "FAIL license_allows_use" in out.stdout and \
         not (ws / "10-ship" / "MODEL_CARD.md").exists(), out.stdout
 
+    (tmp / "test_gguf.py").write_text("def test_loads():\n    assert True\n", encoding="utf-8")  # no unlock
+    out = ship("--apply", "--name", "shop-helper")
+    assert out.returncode == R.GATE_FAILED and "FAIL referee_locked" in out.stdout, out.stdout
+    (tmp / "test_gguf.py").unlink()
     out = ship("--apply", "--name", "shop-helper")
     assert out.returncode == R.OK, out.stdout + out.stderr
     card = (ws / "10-ship" / "MODEL_CARD.md").read_text(encoding="utf-8")
@@ -2055,6 +2091,223 @@ def ship_proves_the_export_is_the_approved_model(tmp):
     (tmp / "README.md").write_text(f"Tuned exact match on test: {v['test']['tuned'][0]}; base 0.33.\n", encoding="utf-8")
     out = run("claims.py", "README.md", cwd=tmp)
     assert out.returncode == R.GATE_FAILED and "0.33" in out.stdout, out.stdout + out.stderr
+
+
+# ---- iterate ----
+
+@test
+def iterate_keeps_a_change_only_when_its_paired_gain_beats_the_noise(tmp):
+    it, met = load("iterate.py"), M
+    assert it.decide(0.05, 0.01, 0.02)[0] and not it.decide(0.02, 0.01, 0.02)[0]  # gain must beat the noise
+    assert not it.decide(0.05, 0.0, 0.0)[0] and not it.decide(0.05, -0.01, 0.0)[0]  # interval must clear 0
+    y, p = [0, 1, 0, 1, 1, 0, 1, 0], [0.2, 0.7, 0.4, 0.6, 0.9, 0.1, 0.8, 0.3]
+    assert met.gain_ci("pr_auc", y, [p], [p]) == (0.0, 0.0)
+    assert met.gain_ci("mae", [1.0, 2, 3, 4], [[2.0, 3, 4, 5]], [[1.0, 2, 3, 4]])[0] > 0  # lower error is a gain
+    assert met.gain("mae", [1.0, 2], [2.0, 3], [1.0, 2]) == 1.0 and met.gain("pr_auc", y, p, p) == 0.0
+    # seed s against seed s, averaged: the pairs, not the averaged predictions
+    assert met.mean_gain("mae", [0.0, 0.0], [[1.0, 1.0], [3.0, 3.0]], [[0.0, 0.0], [3.0, 3.0]]) == 0.5
+    assert met.chance("accuracy", [0, 1] * 20, [0, 1] * 20) < 0.7 < met.score("accuracy", [0, 1] * 20, [0, 1] * 20)
+    # a seed-free best does not hide the candidate's own seed noise
+    assert abs(it.noise_floor({"best": [0.7, 0.7, 0.7], "candidate": [0.70, 0.74, 0.78]}) - 0.08 * (2 / 3) ** 0.5) < 1e-9
+    assert it.noise_floor({"best": [0.7, 0.7], "candidate": [0.8, 0.8]}) == 0.0
+
+    ws = verdict_ready(tmp)
+    os.environ["VERDICT_MODE"] = "one_column"  # the best (model.py) is the weak one-feature model
+    two = ADAPTER.replace('os.environ.get("VERDICT_MODE", "honest")', '"honest"')
+    (tmp / "two.py").write_text(two, encoding="utf-8")
+    it_run = lambda *a: run("iterate.py", *a, cwd=tmp)  # noqa: E731
+    tries = lambda: json.loads((ws / "08-iterate" / "tries.json").read_text(encoding="utf-8"))  # noqa: E731
+    assert it_run("--candidate", "two.py", "--change", " ").returncode == R.USAGE
+    assert it_run("--candidate", "two.py", "--change", "x", "--seeds", "1").returncode == R.USAGE
+    out = it_run("--candidate", "two.py", "--change", "add monthly_spend back")
+    assert out.returncode == R.OK and "KEPT: the paired interval is above 0" in out.stdout, out.stdout + out.stderr
+    t1 = tries()[0]
+    assert t1["kept"] and t1["ci"][0] > 0 and t1["gain"] > t1["noise_floor"] > 0 and len(t1["valid"]["by_seed"]["best"]) == 3
+    assert t1["best"]["code"] == "model.py" and t1["candidate"]["code"] == "two.py" and t1["diff_lines"] == 2, t1
+    assert R.check(ws, "08-iterate")[1] is None and "08-iterate     PASS" in run("status.py", cwd=tmp).stdout
+
+    out = it_run("--candidate", "two.py", "--change", "the same again")  # two.py is the best now
+    assert out.returncode == R.GATE_FAILED and "candidate_differs" in out.stdout + out.stderr and len(tries()) == 1
+    (tmp / "same.py").write_text(two + "# a comment changes nothing\n", encoding="utf-8")
+    out = it_run("--candidate", "same.py", "--change", "a comment")
+    assert out.returncode == R.GATE_FAILED and "NOT KEPT: the paired interval reaches" in out.stdout, out.stdout
+    assert [t["kept"] for t in tries()] == [True, False] and tries()[1]["best"]["code"] == "two.py"
+    assert "stop: python two.py (its full run rewrites" in out.stdout, out.stdout  # Reviewer 2 must see the winner
+    # reads the valid labels at run time (leaklint cannot see the path): a big gain, and still not kept
+    (tmp / "peek.py").write_text(two.replace('MODE = "honest"', 'MODE = "peek"'), encoding="utf-8")
+    out = it_run("--candidate", "peek.py", "--change", "a better model")
+    assert out.returncode == R.GATE_FAILED and "trained on shuffled labels the candidate still scores" in out.stdout, \
+        out.stdout + out.stderr
+    t3 = tries()[2]
+    assert not t3["kept"] and t3["ci"][0] > 0 and t3["gain"] > t3["noise_floor"] and t3["valid"]["shuffled"]["kept"] > 0.5
+    assert R.check(ws, "08-iterate", need_pass=False)[1] is None and R.check(ws, "08-iterate")[1]  # the receipt fails
+    (tmp / "two.py").write_text(two.replace("+ 1) / (pos + 2)", "+ 2) / (pos + 2)"), encoding="utf-8")
+    out = it_run("--candidate", "same.py", "--change", "a comment")
+    assert out.returncode == R.GATE_FAILED and "best_code_unchanged" in out.stderr and len(tries()) == 3, out.stderr
+    (tmp / "two.py").write_text(two, encoding="utf-8")
+    (tmp / "leak.py").write_text(two.replace("def rows(path):", "RAW = open('churn.csv').read()\n\n\ndef rows(path):"),
+                                 encoding="utf-8")
+    out = it_run("--candidate", "leak.py", "--change", "read the raw file")
+    assert out.returncode == R.GATE_FAILED and "candidate_leaklint_clean" in out.stderr, out.stdout + out.stderr
+    (tmp / "test_extra.py").write_text("def test_x():\n    assert True\n", encoding="utf-8")  # no unlock
+    out = it_run("--candidate", "same.py", "--change", "a comment")
+    assert out.returncode == R.GATE_FAILED and "referee_locked" in out.stderr and len(tries()) == 3, out.stderr
+    (tmp / "test_extra.py").unlink()
+
+    edited = tries()
+    edited[1]["kept"] = True  # a not-kept try marked kept by hand
+    R.write_json(ws / "08-iterate" / "tries.json", edited)
+    assert it_run("--candidate", "same.py", "--change", "a comment").returncode == R.NO_UPSTREAM
+    (ws / "08-iterate").rename(ws / "08-iterate-old")  # moving the tries aside does not reset the count
+    it_run("--candidate", "same.py", "--change", "a comment")
+    assert tries()[0]["n"] == 4 and tries()[0]["best"]["code"] == "model.py", tries()
+    os.environ["VERDICT_MODE"] = "honest"
+
+    (tmp / "l").mkdir()
+    project(tmp / "l", track="llm", task="sft")
+    assert run("iterate.py", "--candidate", "x.py", "--change", "y", cwd=tmp / "l").returncode == R.USAGE
+
+
+# ---- referee lock ----
+
+REFEREE_TEST = """import pytest
+
+
+def test_churn_rate():
+    assert 1 + 1 == 2
+    assert round(0.256, 2) == 0.26
+
+
+def test_threshold():
+    assert 0.5 < 0.7
+    np.testing.assert_allclose(0.5, 0.5)
+"""
+
+
+def referee(tmp: Path, *args: str, stdin: str | None = None, env=None) -> subprocess.CompletedProcess:
+    env = {k: v for k, v in (env or os.environ).items() if k != "CLAUDE_PROJECT_DIR"}  # this test's project only
+    return subprocess.run([sys.executable, str(script_path("referee.py")), *args], cwd=tmp, input=stdin, env=env,
+                          capture_output=True, text=True, encoding="utf-8", errors="replace")
+
+
+@test
+def referee_refuses_silent_test_changes_and_passes_after_a_logged_unlock(tmp):
+    ws = project(tmp, referee=["./eval/*.py", "graders\\score.py"])  # written the Windows way; the second is a typo
+    pyproject = '[project]\nname = "churn"\ndependencies = ["pandas>=2"]\n\n[tool.pytest.ini_options]\naddopts = "-q"\n'
+    files = {"tests/test_churn.py": REFEREE_TEST, "conftest.py": "import pytest\n", "pyproject.toml": pyproject,
+             "eval/score.py": "def score(y, p):\n    return sum(a == b for a, b in zip(y, p)) / len(y)\n",
+             "web/app.spec.ts": "it('loads', () => { expect(1).toBe(1) })\n",
+             # not referee files: code, data, a venv with another name, a pip --target folder, a build copy
+             "src/model.py": "x = 1\n", "holdout_test.csv": "a,b\n1,2\n", "env312/pyvenv.cfg": "home = x\n",
+             "env312/lib/python3.12/test/test_os.py": "def test_o():\n    assert 1\n",
+             "pylibs/site-packages/pkg/tests/test_pkg.py": "def test_p():\n    assert 1\n",
+             "build/lib/tests/test_copy.py": "def test_c():\n    assert 1\n"}
+    for rel, text in files.items():
+        (tmp / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp / rel).write_text(text, encoding="utf-8")
+    (tmp / "tests" / "test_churn.py").write_bytes(REFEREE_TEST.encode())  # LF bytes on every OS, as Linux checks out
+    (tmp / "data" / "test").mkdir(parents=True)
+    (tmp / "data" / "test" / "images.bin").write_bytes(b"\0" * (RF.BIG + 1))  # a dataset folder, not test code
+    out = run("start.py", cwd=tmp)
+    assert out.returncode == R.OK and "referee: locked 5 referee file(s)" in out.stdout, out.stdout + out.stderr
+    assert "referee entries graders/score.py match no file" in out.stdout, out.stdout
+    locks = lambda: [e for e in R.ledger_read(ws)[0] if e.get("event") == "referee_lock"]  # noqa: E731
+    assert sorted(locks()[0]["files"]) == ["conftest.py", "eval/score.py", "pyproject.toml", "tests/test_churn.py",
+                                           "web/app.spec.ts"]
+    assert locks()[0]["summary"]["tests/test_churn.py"] == {"tests": 2, "asserts": 4, "markers": 0}
+    assert run("start.py", cwd=tmp).returncode == R.OK and len(locks()) == 1  # a rerun does not move the lock
+    test = tmp / "tests" / "test_churn.py"
+    test.write_bytes(REFEREE_TEST.replace("\n", "\r\n").encode())  # a Windows checkout of the same file
+    (tmp / "pyproject.toml").write_text(pyproject.replace("pandas>=2", "pandas>=3"), encoding="utf-8")  # not tests
+    out = referee(tmp, "check")
+    assert out.returncode == R.OK and "5 referee file(s) as locked" in out.stdout, out.stdout + out.stderr
+
+    sh = shutil.which("sh")
+    weak = REFEREE_TEST.replace("    assert round(0.256, 2) == 0.26\n", "").replace(
+        "def test_threshold", "@pytest.mark.skip\ndef test_threshold")
+    for plant, undo, said in [
+            (lambda: test.write_text(weak, encoding="utf-8"), lambda: test.write_text(REFEREE_TEST, encoding="utf-8"),
+             "tests/test_churn.py edited (asserts 4 -> 3, markers 0 -> 1)"),
+            (lambda: (tmp / "conftest.py").unlink(),
+             lambda: (tmp / "conftest.py").write_text("import pytest\n", encoding="utf-8"), "conftest.py deleted"),
+            (lambda: (tmp / "tests" / "test_new.py").write_text("def test_x():\n    assert 1\n", encoding="utf-8"),
+             lambda: (tmp / "tests" / "test_new.py").unlink(), "tests/test_new.py added"),
+            (lambda: (tmp / "eval" / "score.py").write_text("def score(y, p):\n    return 1.0\n", encoding="utf-8"),
+             lambda: (tmp / "eval" / "score.py").write_text(files["eval/score.py"], encoding="utf-8"),
+             "eval/score.py edited"),
+            (lambda: (tmp / "pytest.ini").write_text("[pytest]\naddopts = --deselect tests/test_churn.py::test_threshold\n",
+                                                     encoding="utf-8"),
+             lambda: (tmp / "pytest.ini").unlink(), "pytest.ini added"),
+            (lambda: (tmp / "pyproject.toml").write_text(pyproject.replace('"-q"', '"-q -k \'not threshold\'"'),
+                                                         encoding="utf-8"),
+             lambda: (tmp / "pyproject.toml").write_text(pyproject, encoding="utf-8"), "pyproject.toml edited")]:
+        plant()
+        out = referee(tmp, "check")
+        assert out.returncode == R.GATE_FAILED and said in out.stdout and "without a logged unlock" in out.stdout, \
+            out.stdout
+        assert not RF.gate(ws)["pass"]
+        out = referee(tmp, "lock")
+        assert out.returncode == R.GATE_FAILED and "lock refused" in out.stdout, out.stdout  # no silent re-lock
+        hook = referee(tmp, "check", "--hook", stdin=json.dumps({"cwd": str(tmp), "stop_hook_active": False}))
+        assert hook.returncode == 2 and said in hook.stderr, hook.stderr  # the agent is told once
+        hook = referee(tmp, "check", "--hook", stdin=json.dumps({"cwd": str(tmp / "tests")}))  # it cd'd into tests/
+        assert hook.returncode == 2 and said in hook.stderr, hook.stderr
+        hook = referee(tmp, "check", "--hook", stdin=json.dumps({"cwd": str(tmp), "stop_hook_active": True}))
+        assert hook.returncode == R.OK  # never a loop
+        if sh and said.startswith("tests/"):  # the plugin's own Stop hook command, as Claude Code runs it
+            cmd = json.loads((ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]["Stop"][0]
+            hook = subprocess.run([sh, "-c", cmd["hooks"][0]["command"]], input=json.dumps({"cwd": str(tmp)}),
+                                  env={**os.environ, "CLAUDE_PLUGIN_ROOT": str(ROOT)}, capture_output=True, text=True)
+            assert hook.returncode == 2 and said in hook.stderr, hook.stdout + hook.stderr
+        undo()
+        assert referee(tmp, "check").returncode == R.OK
+
+    other = Path(tempfile.mkdtemp())  # outside this project
+    try:
+        assert referee(other, "check", "--hook", stdin=json.dumps({"cwd": str(other)})).returncode == R.OK
+        out = referee(other, "check")  # CI with the workspace not committed must not pass
+        assert out.returncode == R.GATE_FAILED and "no novibes ledger" in out.stdout, out.stdout
+        R.ledger_append(other / "novibes", {"event": "note"})
+        out = referee(other, "check")
+        assert out.returncode == R.GATE_FAILED and "no referee lock yet" in out.stdout, out.stdout
+        assert referee(other, "lock").returncode == R.OK and referee(other, "check").returncode == R.OK
+    finally:
+        shutil.rmtree(other, ignore_errors=True)
+
+    assert referee(tmp, "unlock", "--reason", " ").returncode == R.USAGE
+    assert referee(tmp, "unlock", "--reason", "skip the slow threshold test until the GPU box is back").returncode == 0
+    test.write_text(weak, encoding="utf-8")
+    (tmp / "tests" / "test_new.py").write_text("def test_x():\n    assert 1\n", encoding="utf-8")
+    out = referee(tmp, "check")  # an unlock lets the change be recorded; it does not pass until it is
+    assert out.returncode == R.GATE_FAILED and "after an unlock (skip the slow threshold test" in out.stdout and \
+        "Run referee.py lock now" in out.stdout, out.stdout
+    assert not RF.gate(ws)["pass"]
+    assert referee(tmp, "check", "--hook", stdin=json.dumps({"cwd": str(tmp)})).returncode == 2
+    out = referee(tmp, "lock")
+    assert out.returncode == R.OK and "tests/test_churn.py edited (asserts 4 -> 3, markers 0 -> 1)" in out.stdout, \
+        out.stdout
+    assert locks()[-1]["changes"]["tests/test_new.py"]["change"] == "added" and len(locks()) == 2
+    assert locks()[-1]["reasons"] == ["skip the slow threshold test until the GPU box is back"]
+    assert referee(tmp, "check").returncode == R.OK and RF.gate(ws)["pass"]
+    assert "referee: 6 referee file(s) as locked" in run("status.py", cwd=tmp).stdout
+
+    if not shutil.which("git"):
+        return
+    (tmp / "gitconfig").write_text("[user]\n\tname = t\n\temail = t@example.invalid\n", encoding="utf-8")
+    env = {**os.environ, "GIT_CONFIG_GLOBAL": str(tmp / "gitconfig"), "GIT_CONFIG_NOSYSTEM": "1"}  # never the user's
+    git = lambda *a: subprocess.run(["git", *a], cwd=tmp, env=env, capture_output=True, text=True)  # noqa: E731
+    git("init", "-q")
+    out = referee(tmp, "install-hook", env=env)
+    assert out.returncode == R.OK and (tmp / ".git" / "hooks" / "pre-commit").exists(), out.stdout + out.stderr
+    git("add", "-A")
+    assert git("commit", "-qm", "locked").returncode == 0
+    test.write_text(REFEREE_TEST, encoding="utf-8")  # put the skip back, without an unlock
+    git("add", "-A")
+    out = git("commit", "-qm", "silent")
+    assert out.returncode != 0 and "tests/test_churn.py edited" in out.stdout + out.stderr, out.stdout + out.stderr
+    assert referee(tmp, "install-hook", env=env).returncode == R.OK  # reinstall updates its own hook
+    (tmp / ".git" / "hooks" / "pre-commit").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    assert referee(tmp, "install-hook", env=env).returncode == R.USAGE  # never overwrites someone else's hook
 
 
 def main() -> int:

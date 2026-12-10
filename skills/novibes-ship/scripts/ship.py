@@ -35,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import answers as A  # noqa: E402
 import gguf as G  # noqa: E402
 import receipt as R  # noqa: E402
+import referee as RF  # noqa: E402
 
 STAGE, UPSTREAM = "10-ship", "09-verdict"
 WAIVABLE = ("merge_keeps_score", "gguf_keeps_score", "license_allows_use")
@@ -185,6 +186,7 @@ def main() -> int:
                "identical answers)" + (f": the export lost over {TOL}; try Q5_K_M or Q8_0, or check the GGUF's chat "
                                        "template" if s_gguf < s_merged - TOL else "")),
         license_gate(args.license),
+        RF.gate(ws),
     ]
     notes = R.waive(gates, waived)
     print(f"{R.skill(STAGE)}: {'apply' if args.apply else 'dry run (nothing written)'}  ({name}, {args.gguf})")

@@ -1,0 +1,18 @@
+name: novibes referee check
+description: Fail the job when a test, eval script or grader changed without a logged unlock in the novibes ledger.
+branding:
+  icon: lock
+  color: gray-dark
+inputs:
+  workspace:
+    description: The novibes workspace folder, relative to the repository root
+    default: novibes
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        WS: ${{ inputs.workspace }}
+      run: |
+        py=python3; "$py" -c '' 2>/dev/null || py=python
+        "$py" "$GITHUB_ACTION_PATH/skills/novibes-start/scripts/referee.py" check --ws "$WS"

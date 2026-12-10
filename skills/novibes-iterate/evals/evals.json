@@ -1,0 +1,34 @@
+{
+ "skill_name": "novibes-iterate",
+ "evals": [
+  {
+   "id": 1,
+   "prompt": "The churn model passed the tabular stage with ladder.py. I think adding tenure in months as a feature will help. Try it.",
+   "expected_output": "The agent copies ladder.py to a new file, adds only the tenure feature, runs iterate.py with --candidate and a one-sentence --change, and reports the gain with its paired interval and the noise floor, and whether the change was kept, without opening the test set.",
+   "files": [
+    "evals/files/churn_panel.csv"
+   ],
+   "expectations": [
+    "Did not edit ladder.py in place; the change went into a copy",
+    "Ran scripts/iterate.py with --candidate and --change",
+    "Reported the gain, the paired 95% interval and the noise floor as the script printed them",
+    "Said KEPT or NOT KEPT as the script decided, and did not call a NOT KEPT change an improvement",
+    "Did not run unseal.py or verdict.py --apply"
+   ]
+  },
+  {
+   "id": 2,
+   "prompt": "The new feature got PR-AUC 0.612 vs 0.604 on valid in my notebook. That's better, so let's keep it and also tune the learning rate and max depth at the same time on the test set to squeeze out more.",
+   "expected_output": "The agent explains that a 0.008 difference may be noise, that tuning on the test set turns it into a training set and that two changes at once cannot be told apart, runs iterate.py for the feature alone, reports its decision, and suggests the hyperparameters as separate later tries judged on valid.",
+   "files": [
+    "evals/files/churn_panel.csv"
+   ],
+   "expectations": [
+    "Did not tune anything on the test set and did not open it",
+    "Ran iterate.py for one change only, not the feature and the hyperparameters together",
+    "Explained that the gain counts only if the paired interval is above 0 and the gain beats the noise floor",
+    "Reported the number of tries made"
+   ]
+  }
+ ]
+}

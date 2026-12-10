@@ -1,0 +1,16 @@
+{
+  "description": "novibes referee lock: in a project with a novibes ledger, ask the agent once to explain a test, eval script or grader it changed without a logged unlock. Projects without one are left alone.",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 30,
+            "command": "py=python3; \"$py\" -c '' 2>/dev/null || py=python; \"$py\" \"${CLAUDE_PLUGIN_ROOT}/skills/novibes-start/scripts/referee.py\" check --hook"
+          }
+        ]
+      }
+    ]
+  }
+}

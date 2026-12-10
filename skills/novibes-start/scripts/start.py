@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import probe  # noqa: E402
 import receipt as R  # noqa: E402
+import referee  # noqa: E402
 
 STAGE = "00-start"
 TEMPLATE = {
@@ -123,6 +124,8 @@ def main() -> int:
         print(f"  {'ok  ' if g['pass'] else 'FAIL'} {g['id']:<17} {g['detail']}")
     for note in hw["notes"]:
         print("note:", note)
+    if not referee.state(ws)[0]:  # the first run locks tests and graders; later changes need a logged unlock
+        print("referee:", referee.lock(ws)[1])
     print(f"receipt: {(ws / STAGE / 'RECEIPT.json').as_posix()} (status: {rec['status']})")
     if rec["status"] != "pass":
         print(f"next: fix {brief_path.as_posix()} and rerun")

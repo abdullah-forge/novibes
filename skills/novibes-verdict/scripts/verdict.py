@@ -9,81 +9,38 @@ Options: --ws DIR              workspace folder (default: novibes)
          --claimed NUMBER      the score that was reported, shown next to the honest one on the card
          --waive GATE=REASON   accept a failing gate on purpose (no_single_column_carries_it,
                                holds_when_resplit, test_opened_once); the reason goes on the card
-Adapter: EXE FILE --fit-predict TRAIN SCORE OUT --rung RUNG [--positive CLASS]
-  fits RUNG on TRAIN (with the target), predicts SCORE (target removed), writes OUT as row,pred. The ladder
-  template in novibes-tabular has this mode. It runs in the project folder, as an argument list.
+Adapter: EXE FILE --fit-predict TRAIN SCORE OUT --rung RUNG [--positive CLASS], see adapter.py. The ladder
+  template in novibes-tabular has this mode.
 Exit: 0 SHIP | 1 DON'T SHIP or INCONCLUSIVE | 2 usage | 3 an upstream receipt is missing or stale
 """
 from __future__ import annotations
 
 import argparse
-import csv
 import hashlib
 import io
 import json
-import random
 import shutil
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import adapter as AD  # noqa: E402
 import claims as C  # noqa: E402
 import metrics as M  # noqa: E402
 import receipt as R  # noqa: E402
+import referee as RF  # noqa: E402
 import table as T  # noqa: E402
 import vault as V  # noqa: E402
 
 STAGE = "09-verdict"
 WAIVABLE = ("no_single_column_carries_it", "holds_when_resplit", "test_opened_once")
 ATTACKS = ("shuffled_labels_fall_to_chance", "no_single_column_carries_it", "holds_when_resplit")
+OPENS = (*ATTACKS, "referee_locked")  # the test set stays sealed while any of these fails
 CARRY, HOLDOUT = 0.5, 0.2  # one column (or shuffled labels) keeping half the lift is a question; hold out 20%
 SHUFFLES = 3
 SAYS = {"SHIP": "Reviewer 2 found nothing to object to. This time.",
         "DON'T SHIP": "Reviewer 2 is not impressed.", "INCONCLUSIVE": "Reviewer 2 wants more evidence."}
-
-
-class Adapter:
-    """Runs the user's training code on files prepared here. Train files keep the target; score files lose it."""
-
-    def __init__(self, args, cwd: Path, tmp: Path, cols, kind, target, rung, positive, task):
-        self.cmd = [args.python, str(Path(args.adapter).resolve())]
-        self.cwd, self.tmp, self.cols, self.kind, self.target = cwd, tmp, cols, kind, target
-        self.rung, self.positive, self.task, self.calls = rung, positive, task, 0
-
-    def __call__(self, train, rows, drop=(), shuffle: int | None = None) -> list:
-        """Predictions for rows, trained on train without the drop columns, its labels shuffled by seed shuffle."""
-        keep = [c for c in self.cols if c not in drop]
-        if shuffle is not None:
-            ys = [r[self.target] for r in train]
-            random.Random(shuffle).shuffle(ys)
-            train = [{**r, self.target: v} for r, v in zip(train, ys)]
-        tr, sc, out = (self.tmp / f"train{self.kind}", self.tmp / f"score{self.kind}", self.tmp / "out.csv")
-        tr.write_text(T.dumps(keep, train, self.kind), encoding="utf-8")
-        sc.write_text(T.dumps([c for c in keep if c != self.target], rows, self.kind), encoding="utf-8")
-        out.unlink(missing_ok=True)
-        cmd = [*self.cmd, "--fit-predict", str(tr), str(sc), str(out), "--rung", self.rung]
-        cmd += ["--positive", self.positive] if self.positive is not None else []
-        res = subprocess.run(cmd, cwd=self.cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-        self.calls += 1
-        if res.returncode:
-            R.die(f"the adapter failed (exit {res.returncode}): {(res.stderr or res.stdout).strip()[-800:]}", R.USAGE)
-        preds = {}
-        try:
-            with open(out, newline="", encoding="utf-8") as f:
-                for r in csv.DictReader(f):
-                    i = int(r["row"])
-                    if i in preds:
-                        raise ValueError(f"row {i} twice")
-                    preds[i] = r["pred"] if self.task == "multiclass" else float(r["pred"])
-        except (OSError, KeyError, TypeError, ValueError) as e:
-            R.die(f"the adapter's output is not row,pred ({e})", R.USAGE)
-        if set(preds) != set(range(len(rows))):
-            R.die(f"the adapter predicted {len(preds)} rows, not each of the {len(rows)} it was given once", R.USAGE)
-        if self.task == "binary" and not all(0 <= p <= 1 for p in preds.values()):
-            R.die("the adapter's binary predictions must be probabilities in [0, 1]", R.USAGE)
-        return [preds[i] for i in range(len(rows))]
 
 
 def held_out(how: str, rows, group, tcol) -> set[int] | None:
@@ -184,7 +141,7 @@ def main() -> int:
                       "cv": cv["rungs"][rung], "valid": {}, "test": None}
     tmp = Path(tempfile.mkdtemp(prefix=f"{R.NAME}-verdict-"))  # outside the project; removed below
     try:
-        fp = Adapter(args, ws.resolve().parent, tmp, cols, files["train"].suffix, target, rung, positive, task)
+        fp = AD.Adapter(args.python, args.adapter, ws.resolve().parent, tmp, cols, files["train"].suffix, target, rung, positive, task)
         try:
             base, dummy = scored(yv, fp(train, valid), uv), scored(yv, [const] * len(valid), uv)
         except ValueError as e:
@@ -200,7 +157,7 @@ def main() -> int:
         lift, sh = gain(base["score"], floor), []
         for s in range(SHUFFLES):
             p = fp(train, valid, shuffle=s)
-            sh.append({"score": round(M.score(metric, yv, p), 4), "chance": chance(metric, yv, p)})
+            sh.append({"score": round(M.score(metric, yv, p), 4), "chance": M.chance(metric, yv, p)})
             sh[-1]["kept"] = round(gain(sh[-1]["score"], sh[-1]["chance"]) / lift, 3) if lifted else 0.0
         out["valid"]["shuffled"] = sh
         kept = min(s["kept"] for s in sh)
@@ -259,8 +216,9 @@ def main() -> int:
         before = sum(1 for e in events[since + 1:] if e.get("event") == "unseal")
         gates.append(R.gate("test_opened_once", not before, f"the test set was opened {before}x before this verdict: "
                             "choices made after a look may fit it" if before else "no open before this verdict"))
+        gates.append(RF.gate(ws))
         notes = R.waive(gates, waivers)
-        attacked = all(g["pass"] for g in gates if g["id"] in ATTACKS)
+        attacked = all(g["pass"] for g in gates if g["id"] in OPENS)
 
         if args.apply and attacked:  # beats_dummy_on_test, added there, cannot be waived
             out["test"] = open_test(ws, fp, train, labels, units, scored, lambda m, d: gain(worst(m), best(d)) > 0,
@@ -327,15 +285,6 @@ def open_test(ws, fp, train, labels, units, scored, beats, const, cal, task, gat
                              "cost_per_row": round(M.cost_at(pred, y, t, th["cost_fp"], th["cost_fn"]), 6),
                              "cost_never_act": round(sum(y) * th["cost_fn"] / len(y), 6)}
     return test
-
-
-def chance(metric, y, pred, rounds: int = 50) -> float:
-    """The score of these predictions once their link to the labels is broken: what learning nothing earns."""
-    rng, p, total = random.Random(0), list(pred), 0.0
-    for _ in range(rounds):
-        rng.shuffle(p)
-        total += M.score(metric, y, p)
-    return round(total / rounds, 4)
 
 
 def ruling(gates, test, higher) -> str:

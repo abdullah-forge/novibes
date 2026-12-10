@@ -84,6 +84,26 @@ Prints:
 
 Use it when the user asks for status or when you resume work.
 
+## Referee lock: tests and graders change only on the record
+
+The first `start.py` run locks the referee: every test file (`tests/`, `test_*.py`, `*_test.py`, `conftest.py`, `*.test.ts`, `*.spec.js`, ...), the test-runner settings (`pytest.ini`, `tox.ini`, jest/vitest configs, and the test part of `pyproject.toml`, `setup.cfg` and `package.json`) and the eval, metric or grader scripts listed in the brief's optional `referee` field (paths or globs, e.g. `["eval/*.py", "scripts/score.py"]`). Their hashes go into the ledger.
+
+| Command | What it does |
+|---|---|
+| `python scripts/referee.py check` | Exit 1 while a watched file was edited, deleted or added since the last lock (an unlock alone does not pass), or when there is no ledger; lists them |
+| `python scripts/referee.py unlock --reason "..."` | Log why a test or grader is about to change |
+| `python scripts/referee.py lock` | Record the change: per file, tests, assertions and skip/xfail/only markers before and after |
+| `python scripts/referee.py install-hook` | Git pre-commit hook that runs `check` |
+
+Rules for you, the agent:
+- **Never make a failing test pass by editing the test.** Fix the code. If the test itself is wrong, tell the user why, and only then `unlock --reason`, change it, `lock`.
+- Adding a test counts as a change too: unlock, add it, lock.
+- The plugin's Stop hook runs `check` when you finish a turn and tells you once about a change not yet recorded. Report it to the user; do not hide it.
+- `lock` prints the brief's `referee` entries that match no file. Fix a typo there at once: an entry that matches nothing watches nothing.
+- Reviewer 2 (`novibes-verdict`) and `novibes-ship` fail their `referee_locked` gate while a change is silent, or while an unlock has no closing `lock`. The test set stays sealed until then.
+
+It logs; it does not block edits. The sealed test set is not listed: the split receipt already hashes it.
+
 ## The five rules
 
 Full text with reasons: `references/rules.md`.

@@ -11,7 +11,7 @@ Then run cv_report.py. pred is the positive-class probability (binary), the clas
 value (regression); row is the 0-based data row of the train or valid file.
 
 Adapter mode, which novibes-verdict calls to refit the chosen rung on files it prepares:
-  python ladder.py --fit-predict TRAIN SCORE OUT --rung linear [--positive 1]
+  python ladder.py --fit-predict TRAIN SCORE OUT --rung linear [--positive 1] [--seed N]
 fits on TRAIN (with the target), predicts SCORE (no target column) and writes OUT as row,pred.
 
 Edit it freely (features, models, more rungs), but keep every fitted step inside the Pipeline and keep the
@@ -156,14 +156,14 @@ def setup(train: pd.DataFrame):
     return task, target, y, numeric, categorical, skipped, positive
 
 
-def fit_predict(train_path: str, score_path: str, out_path: str, rung: str, positive=None) -> None:
+def fit_predict(train_path: str, score_path: str, out_path: str, rung: str, positive=None, seeds=SEEDS) -> None:
     """The adapter novibes-verdict calls: the ladder's rung, fitted on TRAIN, predicting SCORE. The prediction
-    is the mean over the seeds (the most common class, multiclass)."""
+    is the mean over the seeds (the most common class, multiclass). novibes-iterate passes one seed at a time."""
     train, rows = read(Path(train_path)), read(Path(score_path))
     task, target, y, numeric, categorical, _, own = setup(train)
     own = next((c for c in y.unique() if label(c) == positive), own)  # verdict names the class cv_report used
     X, Xs = categories(train, numeric, categorical), categories(rows, numeric, categorical)
-    preds = [predict(clone(rungs(task, numeric, categorical, seed)[rung]).fit(X, y), Xs, task, own) for seed in SEEDS]
+    preds = [predict(clone(rungs(task, numeric, categorical, seed)[rung]).fit(X, y), Xs, task, own) for seed in seeds]
     pred = pd.DataFrame(preds).mode().iloc[0] if task == "multiclass" else np.mean(preds, axis=0)
     pd.DataFrame({"row": range(len(Xs)), "pred": pred}).to_csv(out_path, index=False)
 
@@ -212,10 +212,11 @@ if __name__ == "__main__":
     ap.add_argument("--fit-predict", nargs=3, metavar=("TRAIN", "SCORE", "OUT"))
     ap.add_argument("--rung", help="with --fit-predict: dummy, linear or gbdt")
     ap.add_argument("--positive", help="with --fit-predict: the positive class, as cv_report recorded it")
+    ap.add_argument("--seed", type=int, help="with --fit-predict: this one seed instead of all (novibes-iterate)")
     args = ap.parse_args()
     if args.fit_predict and not args.rung:
         ap.error("--fit-predict needs --rung")
     if args.fit_predict:
-        fit_predict(*args.fit_predict, args.rung, args.positive)
+        fit_predict(*args.fit_predict, args.rung, args.positive, SEEDS if args.seed is None else [args.seed])
     else:
         main()
