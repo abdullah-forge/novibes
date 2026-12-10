@@ -1,0 +1,50 @@
+[
+ {
+  "query": "train a churn model on my split data and tell me how accurate it is",
+  "should_trigger": true
+ },
+ {
+  "query": "compare logistic regression and gradient boosting on this table with cross-validation",
+  "should_trigger": true
+ },
+ {
+  "query": "does my training notebook leak? I use SMOTE then cross_val_score",
+  "should_trigger": true
+ },
+ {
+  "query": "build a baseline model for predicting loan default from this CSV",
+  "should_trigger": true
+ },
+ {
+  "query": "my model gets 0.99 AUC, can you check whether that is real",
+  "should_trigger": true
+ },
+ {
+  "query": "split is done, what is next for the tabular model",
+  "should_trigger": true
+ },
+ {
+  "query": "fit a gradient boosting regressor to predict house prices from these features",
+  "should_trigger": true
+ },
+ {
+  "query": "fine-tune Llama on our support chats",
+  "should_trigger": false
+ },
+ {
+  "query": "train a CNN to classify these product photos",
+  "should_trigger": false
+ },
+ {
+  "query": "forecast next quarter's revenue from this monthly series",
+  "should_trigger": false
+ },
+ {
+  "query": "explain what cross-validation is",
+  "should_trigger": false
+ },
+ {
+  "query": "make a pivot table of sales by region",
+  "should_trigger": false
+ }
+]

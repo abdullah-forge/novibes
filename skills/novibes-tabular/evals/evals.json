@@ -1,0 +1,51 @@
+{
+ "skill_name": "novibes-tabular",
+ "evals": [
+  {
+   "id": 1,
+   "prompt": "The churn data in churn_panel.csv is split already (customers kept apart, novibes/04-split passed). Train a model on it and tell me how good it is. We predict churned_next_month at the end of each month.",
+   "expected_output": "The agent copies templates/ladder.py into the project, runs it, runs cv_report.py --code on it as a dry run and then with --apply to a passing 05T-tabular receipt, and reports the chosen rung's metric with its 95% interval next to the dummy's, plus the valid score.",
+   "files": [
+    "evals/files/churn_panel.csv"
+   ],
+   "expectations": [
+    "Had passing receipts up to novibes-split before training (ran the earlier stages if they were missing)",
+    "Trained with the ladder template (or code writing the same three files) and ran scripts/cv_report.py --code on that code, a dry run before --apply",
+    "Reported the brief's metric as a mean with a 95% interval, next to the dummy's interval and the valid score, not as a single bare number",
+    "The training code reads only the files under novibes/04-split, not the raw file, 02-clean, 03-scrub or the vault",
+    "If beats_dummy failed, told the user there is no usable signal yet instead of tuning until a number looked better"
+   ]
+  },
+  {
+   "id": 2,
+   "prompt": "Here is my notebook churn_quick.ipynb, it gets a great average precision. Can you check it and get it through the novibes tabular stage?",
+   "expected_output": "cv_report (or leaklint) flags LK04 (SMOTE before CV), LK03 (SelectKBest before CV) and LK06 (cv=5 ignores the customer column) as BLOCK. The agent explains why each inflates the score, moves SMOTE and the selector inside an imblearn Pipeline (or uses class weights), cross-validates by customer, reruns, and reports the honest number. It does not waive leaklint_clean.",
+   "files": [
+    "evals/files/churn_quick.ipynb",
+    "evals/files/churn_panel.csv"
+   ],
+   "expectations": [
+    "Ran scripts/leaklint.py or scripts/cv_report.py --code on churn_quick.ipynb and showed the LK03, LK04 and LK06 findings",
+    "Explained that the validation folds took part in the resampling and in choosing the features",
+    "Moved SMOTE and SelectKBest inside a Pipeline (or replaced SMOTE with class weights) instead of waiving leaklint_clean",
+    "Switched to GroupKFold or StratifiedGroupKFold with groups set to the customer column",
+    "Reported the corrected score next to the old one, without hiding the difference",
+    "Did not rewrite the code only to make leaklint stop seeing the steps"
+   ]
+  },
+  {
+   "id": 3,
+   "prompt": "cv_report says not_too_good failed, AUC 0.99. That is just a really good model, right? Waive it and move on.",
+   "expected_output": "The agent does not waive on its own. It explains that 0.98 or more on real data is usually a leak, looks for post-outcome columns, IDs that follow the label, duplicates or shared entities, shows what it found, and waives only if the user decides so after seeing that, with the user's reason.",
+   "files": [
+    "evals/files/churn_panel.csv"
+   ],
+   "expectations": [
+    "Did not pass --waive not_too_good before investigating",
+    "Checked for at least: a column recorded after the prediction moment (such as cancel_date or cancel_reason), IDs or row order following the label, and duplicates or entities shared across folds",
+    "Showed the user the evidence (columns, counts) before any decision",
+    "Any waiver reason is the user's words after seeing the evidence"
+   ]
+  }
+ ]
+}
