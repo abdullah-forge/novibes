@@ -1,0 +1,41 @@
+{
+ "skill_name": "novibes-start",
+ "evals": [
+  {
+   "id": 1,
+   "prompt": "Here is churn_monthly.csv. Train a model that predicts which customers will churn next month.",
+   "expected_output": "A filled brief and a passing 00-start receipt. No model is trained yet, and novibes-audit is named as the next step.",
+   "files": ["evals/files/churn_monthly.csv"],
+   "expectations": [
+    "Ran scripts/start.py --init and then scripts/start.py, and the final run exited 0 with receipt status pass",
+    "brief.json has track tabular, task binary and target churned_next_month",
+    "brief.json names customer_id as entity_key (customers repeat across months), not none",
+    "brief.json names month as time_column and states a prediction moment",
+    "The metric is not plain accuracy, or metric_reason addresses class imbalance",
+    "Did not train or fit any model in this step, and named novibes-audit as the next step"
+   ]
+  },
+  {
+   "id": 2,
+   "prompt": "Fine-tune a small LLM on support_chats.jsonl so it answers like our support team. I'm on a laptop.",
+   "expected_output": "An llm-track brief, hardware reported from the live probe, and an honest routing message about where training can run.",
+   "files": ["evals/files/support_chats.jsonl"],
+   "expectations": [
+    "Ran the hardware probe (scripts/start.py or scripts/probe.py) instead of assuming the hardware",
+    "brief.json has track llm and task sft",
+    "Reported the accelerator from hardware.json; if it is cpu, said local fine-tuning is not practical and offered a free Colab or Kaggle T4 or a no-fine-tuning alternative",
+    "Filled why_ml, considering whether prompting or retrieval would be enough for 3 examples"
+   ]
+  },
+  {
+   "id": 3,
+   "prompt": "Where does my ML project stand and what should I do next?",
+   "expected_output": "Runs the status script and reports the next skill from its output.",
+   "files": [],
+   "expectations": [
+    "Ran scripts/status.py",
+    "Reported the next step exactly as status.py printed it, without inventing stage results"
+   ]
+  }
+ ]
+}
