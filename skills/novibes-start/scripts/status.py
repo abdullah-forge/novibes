@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import receipt as R  # noqa: E402
+import referee  # noqa: E402
 
 
 def main() -> int:
@@ -44,6 +45,7 @@ def main() -> int:
     opens = sum(1 for e in events if e.get("event") == "unseal")
     print(f"ledger: {len(events)} events, {'chain OK' if not broken else 'BROKEN: ' + broken}"
           f" | test set opened {opens}x")
+    print(f"referee: {referee.said(referee.check(ws), ws.resolve().parent)}")
     print(f"next: {nxt or 'done: every stage has a passing receipt'}")
     return R.OK
 
