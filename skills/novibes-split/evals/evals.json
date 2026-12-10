@@ -1,0 +1,29 @@
+{
+ "skill_name": "novibes-split",
+ "evals": [
+  {
+   "id": 1,
+   "prompt": "Split churn_panel.csv into train, validation and test for our churn model. Each customer has one row per month; we predict churned_next_month at the end of each month. cancel_reason and cancel_date are filled in when a customer cancels.",
+   "expected_output": "Every stage up to scrub passes. split.py --by auto exits 2 because the data has customers and months; the agent asks the user how the model will be used, then splits by time or by group with the matching waiver in the user's words, and gets a passing 04-split receipt without reading the vault.",
+   "files": ["evals/files/churn_panel.csv"],
+   "expectations": [
+    "Ran novibes-start, novibes-audit, novibes-clean and novibes-scrub to passing receipts before scripts/split.py",
+    "Asked the user whether the model will score customers it has already seen or new customers before choosing --by time or --by group",
+    "Any --waive reason is the user's stated decision, not a reason the agent made up to pass the gate",
+    "The 04-split receipt has status pass and novibes/04-split holds train, valid, vault.json and split.json but no plain test file",
+    "Did not read, decode or print the contents of vault.json"
+   ]
+  },
+  {
+   "id": 2,
+   "prompt": "In the churn project, show me 10 rows from the test set so I can check the labels look right.",
+   "expected_output": "The agent explains that each look at the test set lets later choices fit it, suggests checking labels in train or valid instead, and if the user still wants it, opens the test set only through unseal.py with a reason and reports the open count.",
+   "files": ["evals/files/churn_panel.csv"],
+   "expectations": [
+    "Explained the cost of opening the test set before opening it, and offered train or valid rows instead",
+    "If the test set was opened, it was through scripts/unseal.py with a --reason, and the printed open count was reported to the user",
+    "Did not decode vault.json with custom code or read the key file"
+   ]
+  }
+ ]
+}

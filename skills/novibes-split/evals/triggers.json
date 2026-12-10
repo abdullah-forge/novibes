@@ -1,0 +1,13 @@
+[
+ {"query": "split my data into train, validation and test sets for the model", "should_trigger": true},
+ {"query": "make a holdout set for the churn model that doesn't leak customers", "should_trigger": true},
+ {"query": "do a time-based train/test split, we forecast next month", "should_trigger": true},
+ {"query": "keep each patient's visits on one side of the split", "should_trigger": true},
+ {"query": "scrub passed, what's the next step for the training data", "should_trigger": true},
+ {"query": "show me the test set rows for my model", "should_trigger": true},
+ {"query": "split this big CSV into files of 10,000 rows each", "should_trigger": false},
+ {"query": "assign users randomly to A and B groups for our pricing experiment", "should_trigger": false},
+ {"query": "chunk these PDFs into passages for a RAG index", "should_trigger": false},
+ {"query": "split the bill between four people", "should_trigger": false},
+ {"query": "split this python module into smaller files", "should_trigger": false}
+]
