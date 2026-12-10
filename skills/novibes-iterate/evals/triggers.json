@@ -1,0 +1,58 @@
+[
+ {
+  "query": "did adding the tenure feature actually improve the churn model or is it noise",
+  "should_trigger": true
+ },
+ {
+  "query": "try gradient boosting instead of logistic regression and tell me if it's really better",
+  "should_trigger": true
+ },
+ {
+  "query": "I want to improve my tabular model, what's the honest way to test changes one at a time",
+  "should_trigger": true
+ },
+ {
+  "query": "the new feature moved PR-AUC from 0.61 to 0.62 on validation, should we keep it",
+  "should_trigger": true
+ },
+ {
+  "query": "tune max_depth on the fraud model without overfitting the validation set",
+  "should_trigger": true
+ },
+ {
+  "query": "is this 1% gain in AUC real or just seed variance",
+  "should_trigger": true
+ },
+ {
+  "query": "tabular stage passed, can we make the model better before the final test",
+  "should_trigger": true
+ },
+ {
+  "query": "compare my new preprocessing against the current best model with error bars",
+  "should_trigger": true
+ },
+ {
+  "query": "run an A/B test on the new checkout page conversion rate",
+  "should_trigger": false
+ },
+ {
+  "query": "fine-tune Llama on my support chats with a lower learning rate",
+  "should_trigger": false
+ },
+ {
+  "query": "explain what a bootstrap confidence interval is",
+  "should_trigger": false
+ },
+ {
+  "query": "make this pandas groupby faster",
+  "should_trigger": false
+ },
+ {
+  "query": "plot the training loss curve from my log file",
+  "should_trigger": false
+ },
+ {
+  "query": "write unit tests for my feature engineering functions",
+  "should_trigger": false
+ }
+]
