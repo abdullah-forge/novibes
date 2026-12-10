@@ -1816,7 +1816,7 @@ elif "--generate" in args:  # tuned: the shop's own answer, looked up in the raw
     good = ("--base" not in args and mode != "useless" and not ("--gguf" in args and mode == "gguf_bad")
             and not ("--model" in args and mode == "merged_bad"))
     with open(dest, "w", encoding="utf-8") as f:
-        for it in items:
+        for it in items[:-1] if mode == "drop" else items:
             text = known.get(it["messages"][-1]["content"], "?") if good else "I do not know."
             f.write(json.dumps({"id": it["id"], "text": text, "prefix_ok": mode != "mismatch" if "full" in it else None}) + "\n")
 elif "--merge" in args:
@@ -1893,6 +1893,8 @@ def ft_run_smoke_tests_first_and_judges_the_run_from_its_log(tmp):
     liar = {"losses": [1.0] * 15 + [9.0] + [0.5] * (plan["steps"] - 16)}  # says done, logged a spike
     out, _ = ft_run(tmp, LEARNS, liar)
     assert out.returncode == R.GATE_FAILED and "FAIL no_loss_spike" in out.stdout, out.stdout
+    out, _ = ft_run(tmp, LEARNS, {"losses": [1.0] * 10})  # says done after 10 of the planned steps
+    assert out.returncode == R.GATE_FAILED and "FAIL run_finished" in out.stdout, out.stdout
     out, _ = ft_run(tmp, LEARNS, {"evals": [1.2, 1.5]})
     assert out.returncode == R.GATE_FAILED and "FAIL valid_loss_fell" in out.stdout, out.stdout
     out, _ = ft_run(tmp, LEARNS, {"minutes": 500})
@@ -1940,6 +1942,9 @@ def llm_verdict_beats_the_base_on_valid_before_the_test_set_opens_once(tmp):
             out = verdict(*apply)
             assert out.returncode == R.GATE_FAILED and f"FAIL {gate}" in out.stdout, (mode, out.stdout + out.stderr)
         assert "DON'T SHIP" in out.stdout and unseals(ws) == 0  # the test set waits for a fixed model
+    fake_mode(tmp, generate="drop")  # a trainer that skips a prompt: no score from a partial answer set
+    out = verdict()
+    assert out.returncode == R.USAGE and "not each of the" in out.stderr, out.stdout + out.stderr
     fake_mode(tmp, generate="good")
     (tmp / "fake_prompts.jsonl").unlink()
     out = verdict()
