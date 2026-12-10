@@ -20,6 +20,7 @@ import subprocess
 import sys
 import tempfile
 import traceback
+import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
@@ -829,6 +830,29 @@ def the_stop_hook_and_the_action_call_scripts_that_exist(tmp):
 
 
 @test
+def eval_cases_use_only_keys_claude_plugin_eval_knows(tmp):
+    check = load("tools/check.py")
+    check.check_evals()
+    assert check.problems == [], check.problems  # this repo
+    assert {p.name.removeprefix("trigger-") for p in (ROOT / "evals").glob("trigger-*")} == \
+        {p.name.removeprefix("novibes-") for p in (ROOT / "skills").glob("novibes-*")}  # one trigger case per skill
+    check.ROOT = tmp
+    case = tmp / "evals" / "c"
+    (case / "graders").mkdir(parents=True)
+    (case / "prompt.md").write_text("---\nname: c\nturns: 3\n---\nhi\n", encoding="utf-8")
+    (case / "graders" / "g.md").write_text("---\ntype: tool_used\ntool: Skill\n"
+                                           "input_match: '\"skill\"\\s*:\\s*\"novibes-nope\"'\n---\n", encoding="utf-8")
+    (case / "graders" / "h.md").write_text("---\ntype: judge\n---\nPASS if fine.\n", encoding="utf-8")
+    (tmp / "evals" / "empty").mkdir()
+    (tmp / "evals" / "empty" / "prompt.md").write_text("---\nname: empty\n---\nhi\n", encoding="utf-8")  # no grader
+    check.check_evals()
+    assert check.problems == ["evals/c/prompt.md: unknown key turns",
+                              "evals/c/graders/g.md: names skill novibes-nope, which does not exist",
+                              "evals/c/graders/h.md: type 'judge' is not a grader type",
+                              "evals/empty: needs prompt.md with frontmatter and at least one graders/*.md"], check.problems
+
+
+@test
 def split_requires_scrub(tmp):
     cleaned(tmp)
     assert run("split.py", cwd=tmp).returncode == R.NO_UPSTREAM
@@ -1307,9 +1331,72 @@ def fit_predict(train_path, score_path, out_path):
         f.writelines(f"{i},{q}\\n" for i, q in enumerate(preds[:len(preds) - (MODE == "short")]))
 
 
+def fitted(train):
+    ys = [r["churned_next_month"] == "1" for r in train]
+    feats = FEATURES[:1] if os.environ.get("EXPORT_DEFECT") == "one_column" else FEATURES
+    return {"pos": sum(ys), "neg": len(ys) - sum(ys), "counts": {c: [[k, y, n] for (k, y), n in Counter(
+        (key(c, r[c]), y) for r, y in zip(train, ys)).items()] for c in feats if c in train[0]}}
+
+
+def prob(m, r):
+    pos, neg = m["pos"], m["neg"]
+    z = math.log((pos + 1) / (neg + 1))
+    for c, rows_ in m["counts"].items():
+        n = Counter({(k, y): v for k, y, v in rows_})
+        z += math.log((n[(key(c, r[c]), True)] + 1) / (pos + 2) * (neg + 2) / (n[(key(c, r[c]), False)] + 1))
+    return 1 / (1 + math.exp(-z))
+
+
+def calibrate(cal, q):
+    if cal["method"] == "platt":
+        q = min(max(q, 1e-6), 1 - 1e-6)
+        z = cal["a"] * math.log(q / (1 - q)) + cal["b"]
+        return 1 / (1 + math.exp(-z)) if z >= 0 else math.exp(z) / (1 + math.exp(z))
+    import bisect
+    return cal["value"][min(bisect.bisect_left(cal["upper"], q), len(cal["value"]) - 1)]
+
+
+def export(out_dir):
+    """A fake skops export: the model as JSON. EXPORT_DEFECT plants: one_column, other_rung, trust, threshold."""
+    import json
+    defect = os.environ.get("EXPORT_DEFECT", "")
+    cv = json.load(open(os.path.join("novibes", "05T-tabular", "cv_report.json"), encoding="utf-8"))
+    cal = json.load(open(os.path.join("novibes", "06T-calibrate", "calibration.json"), encoding="utf-8"))
+    os.makedirs(out_dir, exist_ok=True)
+    with open(os.path.join(out_dir, "model.skops"), "w", encoding="utf-8") as f:
+        json.dump(fitted(rows(os.path.join("novibes", "04-split", "train.csv"))), f)
+    meta = {"format": "skops", "file": "model.skops", "task": "binary", "target": "churned_next_month",
+            "rung": "gbdt" if defect == "other_rung" else cv["chosen"], "positive": cv["positive"],
+            "numeric": [], "categorical": FEATURES, "seeds": [0], "calibration": cal["calibration"],
+            "threshold": cal["threshold"]["threshold"] + (0.1 if defect == "threshold" else 0),
+            "untrusted_types": ["mymodule.Custom"] if defect == "trust" else []}
+    if defect == "no_trust":
+        del meta["untrusted_types"]
+    with open(os.path.join(out_dir, "model.json"), "w", encoding="utf-8") as f:
+        json.dump(meta, f)
+
+
+def predict(model_dir, score_path, out_path):
+    import json
+    meta = json.load(open(os.path.join(model_dir, "model.json"), encoding="utf-8"))
+    m = json.load(open(os.path.join(model_dir, meta["file"]), encoding="utf-8"))
+    with open(out_path, "w", newline="", encoding="utf-8") as f:
+        f.write("row,pred,calibrated,act\\n")
+        for i, r in enumerate(rows(score_path)):
+            q = prob(m, r)
+            c = calibrate(meta["calibration"], q)
+            f.write(f"{i},{q},{c},{c >= meta['threshold']}\\n")
+
+
 if __name__ == "__main__":
-    at = sys.argv.index("--fit-predict")
-    fit_predict(*sys.argv[at + 1:at + 4])
+    if "--export" in sys.argv:
+        export(sys.argv[sys.argv.index("--export") + 1])
+    elif "--predict" in sys.argv:
+        at = sys.argv.index("--predict")
+        predict(*sys.argv[at + 1:at + 4])
+    else:
+        at = sys.argv.index("--fit-predict")
+        fit_predict(*sys.argv[at + 1:at + 4])
 '''
 
 
@@ -1390,6 +1477,13 @@ def an_honest_model_ships_after_one_logged_open(tmp):
     assert v["test"]["model"]["score"] == round(M.average_precision(y, pred), 4), v["test"]
     assert v["test"]["threshold"]["precision"] == round(sum(a and b for a, b in zip(acted, y)) / sum(acted), 4)
     assert "- 04-split time_order: new customers in any month" in card, card  # upstream waivers stay visible
+    badge, share = (ET.fromstring((ws / "09-verdict" / f).read_text(encoding="utf-8")) for f in ("badge.svg", "card.svg"))
+    said = lambda svg: " ".join(t.text or "" for t in svg.iter("{http://www.w3.org/2000/svg}text"))  # noqa: E731
+    assert said(badge) == f"Reviewer 2 SHIP | {v['metric']} {v['test']['model']['score']}", said(badge)
+    m = v["test"]["model"]
+    assert f"on test: {m['score']} [{m['ci'][0]}, {m['ci'][1]}]" in said(share) and "test opened 1x" in said(share)
+    assert R.check(ws, "09-verdict")[1] is None and {"badge.svg", "card.svg"} <= {
+        Path(o["path"]).name for o in R.check(ws, "09-verdict")[0]["outputs"]}  # hashed like the card
     # a report may only quote numbers with receipts; a number after the word "test" must be a verdict test number
     test, cv = v["test"]["model"]["score"], v["cv"]["mean"]
     (tmp / "README.md").write_text(f"Test PR-AUC: {test:.2f}\nCV PR-AUC 0.4321\nValid PR AUC {v['valid']['model']['score']}\n"
@@ -1416,6 +1510,10 @@ def models_that_peek_or_learn_nothing_do_not_ship(tmp):
     card = (ws / "09-verdict" / "VERDICT.md").read_text(encoding="utf-8")
     assert out.returncode == R.GATE_FAILED and "# Reviewer 2: DON'T SHIP" in card and "your 0.97" in card, card
     assert not opens(ws) and "not opened" in card  # the sealed test set waits for a fixed model
+    share = (ws / "09-verdict" / "card.svg").read_text(encoding="utf-8")
+    assert "Reviewer 2: DON&apos;T SHIP" in share or "Reviewer 2: DON'T SHIP" in share
+    assert "test set still sealed" in share and "#c62828" in share, share
+    ET.fromstring(share)
     out = verdict(tmp, "--apply", mode="constant")
     v = json.loads((ws / "09-verdict" / "verdict.json").read_text(encoding="utf-8"))
     assert out.returncode == R.GATE_FAILED and "FAIL beats_dummy_on_test" in out.stdout, out.stdout
@@ -1986,6 +2084,12 @@ def llm_verdict_beats_the_base_on_valid_before_the_test_set_opens_once(tmp):
     v = json.loads((ws / "09-verdict" / "verdict.json").read_text(encoding="utf-8"))
     assert v["test"]["tuned"][0] == 1.0 and v["test"]["base"][0] == 0.0 and v["test"]["overlap"] == 0, v["test"]
     assert "~~0.97~~" in (ws / "09-verdict" / "VERDICT.md").read_text(encoding="utf-8")
+    share = " ".join(t.text or "" for t in ET.fromstring((ws / "09-verdict" / "card.svg").read_text(encoding="utf-8"))
+                     .iter("{http://www.w3.org/2000/svg}text"))
+    g = v["test"]["gain"]
+    assert f"base model: {v['test']['base'][0]}, gain {g[0]:+} [{g[1]:+}, {g[2]:+}]" in share, share
+    wide = {"metric": "token_f1", "test": {"tuned": [0.6, 0.5, 0.7], "base": [0.4, 0.3, 0.5], "gain": [0.2, 0.1, 0.3]}}
+    assert load("svg.py").lines(wide)[:2] == ("token_f1 on test: 0.6 [0.5, 0.7]", "base model: 0.4, gain +0.2 [+0.1, +0.3]")
     sent = [json.loads(line) for line in (tmp / "fake_prompts.jsonl").read_text(encoding="utf-8").splitlines()]
     tests = [s for s in sent if s["id"].startswith("t")]
     assert tests and not any("full" in s or s["messages"][-1]["role"] != "user" for s in tests)  # answers stay here
@@ -2091,6 +2195,121 @@ def ship_proves_the_export_is_the_approved_model(tmp):
     (tmp / "README.md").write_text(f"Tuned exact match on test: {v['test']['tuned'][0]}; base 0.33.\n", encoding="utf-8")
     out = run("claims.py", "README.md", cwd=tmp)
     assert out.returncode == R.GATE_FAILED and "0.33" in out.stdout, out.stdout + out.stderr
+
+
+@test
+def tabular_ship_proves_the_export_is_the_model_reviewer_2_approved(tmp):
+    ws = verdict_ready(tmp)
+    ship = lambda *a: run("tabular.py", *a, cwd=tmp)  # noqa: E731
+    assert ship().returncode == R.NO_UPSTREAM  # no verdict yet
+    assert verdict(tmp, "--apply").returncode == R.OK
+    assert ship().returncode == R.USAGE  # no export yet
+
+    def export(defect=""):
+        subprocess.run([sys.executable, "model.py", "--export", "novibes/10-ship"], cwd=tmp, check=True,
+                       env={**os.environ, "EXPORT_DEFECT": defect})
+    export()
+    out = ship()
+    assert out.returncode == R.OK and out.stdout.count("ok  ") == 5, out.stdout + out.stderr
+    assert "largest difference on" in out.stdout and "loads trusting only library types" in out.stdout, out.stdout
+    for defect, gate in [("one_column", "export_matches_approved"), ("one_column", "export_keeps_valid_score"),
+                         ("other_rung", "export_matches_approved"), ("trust", "export_loads_safely"),
+                         ("threshold", "calibration_matches")]:
+        export(defect)
+        out = ship("--apply")
+        assert out.returncode == R.GATE_FAILED and f"FAIL {gate}" in out.stdout, (defect, out.stdout + out.stderr)
+        assert not (ws / "10-ship" / "MODEL_CARD.md").exists()  # nothing written
+    export("no_trust")
+    out = ship()
+    assert out.returncode == R.USAGE and "model.json has no untrusted_types" in out.stderr, out.stdout + out.stderr
+    export()
+    (tmp / "test_export.py").write_text("def test_x():\n    assert True\n", encoding="utf-8")  # no unlock
+    out = ship()
+    assert out.returncode == R.GATE_FAILED and "FAIL referee_locked" in out.stdout, out.stdout
+    (tmp / "test_export.py").unlink()
+    out = ship("--apply", "--name", "churn-v1")
+    assert out.returncode == R.OK and R.check(ws, "10-ship")[1] is None, out.stdout + out.stderr
+    v = json.loads((ws / "09-verdict" / "verdict.json").read_text(encoding="utf-8"))
+    card = (ws / "10-ship" / "MODEL_CARD.md").read_text(encoding="utf-8")
+    m = v["test"]["model"]
+    assert card.startswith("# churn-v1") and f"| {m['score']} [{m['ci'][0]}, {m['ci'][1]}] |" in card, card
+    assert f"| Export, valid | {v['valid']['model']['score']} |" in card and "python model.py --predict" in card
+    assert "{" not in card and "10-ship        PASS" in run("status.py", cwd=tmp).stdout
+    assert verdict(tmp, "--apply", "--waive", "test_opened_once=x", mode="peek").returncode == R.GATE_FAILED
+    assert ship().returncode == R.NO_UPSTREAM  # DON'T SHIP: nothing ships
+    os.environ["VERDICT_MODE"] = "honest"
+
+
+# ---- Reviewer 2 on a notebook alone ----
+
+NB_CELLS = ["import pandas as pd\nfrom sklearn.model_selection import train_test_split\n"
+            "from sklearn.linear_model import LogisticRegression\ndf = pd.read_csv('data.csv')\n"
+            "X, y = df.drop(columns='y'), df['y']\n",
+            "X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0)\n"
+            "model = LogisticRegression().fit(X_train, y_train)\n",
+            "for m in ['accuracy', 'f1']:\n    print(m, model.score(X_test, y_test))\nprint(model.predict(X_test)[:5])\n"]
+
+
+def notebook(path: Path, cells, counts=None) -> Path:
+    counts = counts or list(range(1, len(cells) + 1))
+    path.write_text(json.dumps({"cells": [{"cell_type": "code", "execution_count": n, "source": s, "outputs": [],
+                                           "metadata": {}} for n, s in zip(counts, cells)],
+                                "metadata": {}, "nbformat": 4, "nbformat_minor": 5}), encoding="utf-8")
+    return path
+
+
+@test
+def a_notebook_alone_gets_a_reviewer_2_read_without_a_workspace(tmp):
+    nb = lambda f, *a: run("notebook.py", str(f), *a, cwd=tmp)  # noqa: E731
+    out = nb(notebook(tmp / "clean.ipynb", NB_CELLS), "--out", "REVIEW.md")  # one model, several metrics, one look
+    assert out.returncode == R.OK and "NOTHING FOUND" in out.stdout and "not a SHIP" in out.stdout, out.stdout
+    assert (tmp / "REVIEW.md").read_text(encoding="utf-8").startswith("# Reviewer 2 on clean.ipynb: NOTHING FOUND")
+    assert not (tmp / R.NAME).exists()  # no workspace made or needed
+    out = nb(notebook(tmp / "hidden.ipynb", NB_CELLS, [3, 1, 2]))
+    assert out.returncode == R.GATE_FAILED and "QUESTIONS" in out.stdout and "NB01 hidden-state" in out.stdout, out.stdout
+    out = nb(notebook(tmp / "skipped.ipynb", NB_CELLS, [1, None, 2]))
+    assert "NB01" in out.stdout and "never ran while later ones did" in out.stdout, out.stdout
+    assert nb(notebook(tmp / "fresh.ipynb", NB_CELLS, [None, None, None])).returncode == R.OK  # never run: no outputs
+    rf = ("from sklearn.ensemble import RandomForestClassifier\nrf = RandomForestClassifier().fit(X_train, y_train)\n"
+          "print(model.score(X_test, y_test), rf.score(X_test, y_test))\n")
+    out = nb(notebook(tmp / "pick.ipynb", NB_CELLS[:2] + [rf]))
+    assert "NB02 test-reused: test rows scored by 2 models or refits (model, rf;" in out.stdout, out.stdout
+    refit = "model.fit(X_train[:50], y_train[:50])\nprint(model.score(X_test, y_test))\n"
+    out = nb(notebook(tmp / "refit.ipynb", NB_CELLS + [refit]))
+    assert "NB02 test-reused: test rows scored by 2 models or refits (model;" in out.stdout, out.stdout
+    sweep = ("for n in [10, 100]:\n    model = LogisticRegression(C=n).fit(X_train, y_train)\n"
+             "    print(n, model.score(X_test, y_test))\n")
+    out = nb(notebook(tmp / "sweep.ipynb", NB_CELLS[:2] + [sweep]))
+    assert out.returncode == R.GATE_FAILED and "inside a loop or key function that changes the model (cell 3 line 3)" \
+        in out.stdout, out.stdout
+    (tmp / "zoo.py").write_text(NB_CELLS[0] + NB_CELLS[1] + "models = {'lr': model}\n"
+                                "best = max(models, key=lambda k: models[k].score(X_te, y_te))\n"
+                                "for name in models:\n    print(models[name].predict_proba(Xtest))\n", encoding="utf-8")
+    out = nb(tmp / "zoo.py")
+    assert "models[name].predict_proba on test rows inside a loop" in out.stdout, out.stdout  # a .py script too
+    assert "models[k].score on test rows inside a loop or key function that changes the model (line 9)" in out.stdout
+    (tmp / "nested.py").write_text(NB_CELLS[0] + NB_CELLS[1] + "results = {}\nfor name, model in models.items():\n"
+                                   "    model.fit(X_train, y_train)\n"
+                                   "    results[name] = [f(y_test, model.predict(X_test)) for f in metrics]\n",
+                                   encoding="utf-8")
+    out = nb(tmp / "nested.py")  # the nearest loop only varies the metric; the one around it varies the model
+    assert "model.predict on test rows inside a loop or key function that changes the model (line 11)" in out.stdout
+    fair = ("from sklearn.dummy import DummyClassifier\nfrom sklearn.model_selection import KFold\nscores = []\n"
+            "for i, (train_index, test_index) in enumerate(KFold(5).split(X)):\n"
+            "    model.fit(X.iloc[train_index], y.iloc[train_index])\n    X_te = X.iloc[test_index]\n"
+            "    scores.append(model.score(X_te, y.iloc[test_index]))\n"
+            "dummy = DummyClassifier().fit(X_train, y_train)\nprint(dummy.score(X_test, y_test))\n")
+    out = nb(notebook(tmp / "fair.ipynb", NB_CELLS + [fair]))  # CV folds and a dummy baseline are not picking on test
+    assert out.returncode == R.OK and "NOTHING FOUND" in out.stdout, out.stdout
+    leak = NB_CELLS[0] + "model = LogisticRegression().fit(X, y)\n" + NB_CELLS[1].replace("model = ", "m2 = ") + \
+        "print(model.score(X_test, y_test))\n"
+    out = nb(notebook(tmp / "leak.ipynb", [leak]), "--group")
+    assert out.returncode == R.GATE_FAILED and "DON'T SHIP" in out.stdout, out.stdout
+    assert "LK01 fit-before-split at cell 1" in out.stdout and "LK06" in out.stdout and "Options: --group" in out.stdout
+    (tmp / "notes.txt").write_text("x", encoding="utf-8")
+    assert nb(tmp / "notes.txt").returncode == R.USAGE and nb(tmp / "missing.ipynb").returncode == R.USAGE
+    (tmp / "broken.py").write_text("def (:\n", encoding="utf-8")
+    assert nb(tmp / "broken.py").returncode == R.USAGE
 
 
 # ---- iterate ----
