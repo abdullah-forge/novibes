@@ -177,6 +177,17 @@ def check_files() -> int:
     return count
 
 
+def check_entry_points() -> None:
+    """The Stop hook and the GitHub Action call scripts by path: a rename must not break them silently."""
+    load("hooks/hooks.json")
+    for rel, var in (("hooks/hooks.json", r"\$\{CLAUDE_PLUGIN_ROOT\}"), ("action.yml", r"\$GITHUB_ACTION_PATH")):
+        text = (ROOT / rel).read_text(encoding="utf-8") if (ROOT / rel).is_file() else ""
+        found = re.findall(var + r"/([\w./-]+)", text)
+        problems.extend(f"{rel}: calls {f}, which does not exist" for f in found if not (ROOT / f).is_file())
+        if not found:
+            problems.append(f"{rel}: missing, or it calls no script of this repo")
+
+
 def main() -> int:
     fix = "--fix" in sys.argv[1:]
     pack = check_manifests()
@@ -184,6 +195,7 @@ def main() -> int:
     for d in skills:
         check_skill(d, pack, fix)
     files = check_files()
+    check_entry_points()
     for p in [*SHARED.glob("*.py"), *ROOT.glob("skills/*/scripts/*.py")]:
         problems.extend(f"{p.relative_to(ROOT).as_posix()}: imports {m}; gate scripts must not use the network"
                         for m in network_imports(p.read_text(encoding="utf-8")))

@@ -22,5 +22,9 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python tools/check.py
       - run: python tests/selftest.py
+      - run: python skills/novibes-start/scripts/referee.py lock --ws .ci-referee  # lock this repo's own tests
+      - uses: ./  # the referee Action itself, against that lock
+        with:
+          workspace: .ci-referee
 # shortcut: official validators (skills-ref, claude plugin validate --strict, gitleaks, SkillSpector)
 # join in milestone M7, each once it has been run and verified against this repo.
