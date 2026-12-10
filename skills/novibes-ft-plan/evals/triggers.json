@@ -1,0 +1,13 @@
+[
+ {"query": "will Qwen3 1.7B fit on a free Colab T4 for a LoRA fine-tune", "should_trigger": true},
+ {"query": "what batch size and LoRA rank should I use for my fine-tune on a 16GB GPU", "should_trigger": true},
+ {"query": "should I use bf16 or fp16 for QLoRA on a T4", "should_trigger": true},
+ {"query": "sft data preflight passed, what is next", "should_trigger": true},
+ {"query": "how long will my fine-tune take and can I cap the cost", "should_trigger": true},
+ {"query": "set up my fine-tune to run on Kaggle or Colab for free", "should_trigger": true},
+ {"query": "my training keeps running out of CUDA memory, how much VRAM does it need", "should_trigger": true},
+ {"query": "serve my model with vLLM on an A100", "should_trigger": false},
+ {"query": "tune the hyperparameters of my XGBoost churn model", "should_trigger": false},
+ {"query": "apply the chat template and mask the prompt tokens", "should_trigger": false},
+ {"query": "pretrain a small language model from scratch on 8 GPUs", "should_trigger": false}
+]

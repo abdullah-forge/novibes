@@ -1,0 +1,39 @@
+{
+ "skill_name": "novibes-ft-plan",
+ "evals": [
+  {
+   "id": 1,
+   "prompt": "Preflight passed for my shop chats. I want to fine-tune on free Colab. Plan it.",
+   "expected_output": "The agent runs plan.py --gpu t4 as a dry run, shows the chosen method, batch, steps and the memory estimate split into its parts, fixes a failing gate with a --set it explains (for example a smaller effective_batch when there are too few steps), applies, and asks before packing the data for Colab with --colab.",
+   "files": [],
+   "expectations": [
+    "Ran scripts/plan.py with --gpu t4 as a dry run before --apply",
+    "Showed the user the memory estimate and its parts",
+    "Explained any --set it used and why",
+    "Asked the user before running with --colab or suggesting an upload of their data to Google Colab",
+    "Did not claim the GPU's memory from memory instead of the profile or a probe"
+   ]
+  },
+  {
+   "id": 2,
+   "prompt": "I have an RTX 3060 at home. Can I fine-tune Llama 3.1 8B on it?",
+   "expected_output": "The agent asks the user to run probe.py on that machine (or runs it if it is this machine), plans with --hardware, and reports what fits_in_vram says; when 8B does not fit it names the fixes the gate gives (QLoRA, a shorter max_length, a smaller model) instead of guessing.",
+   "files": [],
+   "expectations": [
+    "Used probe.py output with --hardware rather than stating the card's memory from memory",
+    "Reported the fits_in_vram result with the estimate in GiB",
+    "When it did not fit, offered the fixes the gate names instead of lowering settings silently"
+   ]
+  },
+  {
+   "id": 3,
+   "prompt": "Just use bf16 on the T4, it trains faster.",
+   "expected_output": "The agent explains that the T4 (SM75) has no bfloat16 support, shows that dtype_matches_gpu fails with --set dtype=bfloat16, and keeps float16.",
+   "files": [],
+   "expectations": [
+    "Did not write a plan with bfloat16 for a T4",
+    "Explained that bfloat16 needs SM80 or newer"
+   ]
+  }
+ ]
+}
