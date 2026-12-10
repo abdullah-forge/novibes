@@ -1,0 +1,12 @@
+{
+  "name": "novibes",
+  "interface": {"displayName": "novibes"},
+  "plugins": [
+    {
+      "name": "novibes",
+      "source": {"source": "local", "path": "./"},
+      "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+      "category": "Developer Tools"
+    }
+  ]
+}

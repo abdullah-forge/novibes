@@ -1,0 +1,7 @@
+{
+  "name": "novibes",
+  "version": "0.1.0",
+  "description": "Raw data to a model you can defend. Data cleaning, leak-free splits, tabular ML and LLM fine-tuning skills where every stage leaves a receipt and the test set opens once.",
+  "license": "MIT",
+  "keywords": ["agent-skills", "machine-learning", "data-cleaning", "data-leakage", "fine-tuning", "llm", "tabular", "evaluation"]
+}
