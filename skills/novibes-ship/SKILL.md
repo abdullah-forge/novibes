@@ -40,6 +40,7 @@ python scripts/ship.py ... --apply
 | `merge_keeps_score` | the merged model scores more than 0.03 below the adapter on valid | merge again from the run's adapter | yes |
 | `gguf_keeps_score` | the GGUF scores more than 0.03 below the merged model | a bigger quantization (`--quant Q5_K_M`, `Q8_0`); check the template | yes |
 | `license_allows_use` | the license is non-commercial or research-only, or unknown to the check | the user's stated use as the waiver reason | yes |
+| `referee_locked` | a test or grader changed after the verdict without a logged unlock and lock | put it back, or unlock with the reason, lock, and rerun the verdict | no |
 
 `scripts/gguf.py FILE` prints a GGUF's metadata on its own, without loading weights.
 

@@ -40,6 +40,7 @@ The test set stays sealed. It prints the model and dummy scores on valid and one
 | `no_single_column_carries_it` | dropping one feature removes at least half the lift over the dummy | yes, with the user's answer |
 | `holds_when_resplit` | pooled train and valid, re-split by the entity or time cut the split did not use: the score falls below valid's | yes |
 | `test_opened_once` | the test set was opened since the split (`unseal.py` or an earlier verdict) | yes, and the card still says so |
+| `referee_locked` | a test, eval script or grader changed without a logged unlock, or an unlock has no closing `referee.py lock` (see `novibes-start`) | no; the test set stays sealed while it fails |
 
 What to do when one fails:
 - `shuffled_labels_fall_to_chance`: the code reads labels it should not (the valid or test file, a joined table with the outcome). Find it; never waive it.
@@ -102,6 +103,7 @@ It asks the trainer that ran (hashed in the ft-run receipt) for greedy answers t
 | `prompts_match_training` | the chat template renders an inference prompt that the training text does not start with (an added system line, a thinking block) | no |
 | `tuned_beats_base` | on valid, the interval of the gain over the base model reaches 0 | no |
 | `test_opened_once` | the test set was opened before | yes |
+| `referee_locked` | a test or grader changed without a logged unlock and lock | no; the test set stays sealed |
 | `no_train_test_overlap` | after opening: a train row shares a 13-word run with a test item. Runs in 3+ test items, or in 3+ and 5%+ of train rows, are the data's own wording and skipped | no |
 | `beats_base_on_test` | on test, the gain's interval reaches 0 | no |
 

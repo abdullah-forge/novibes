@@ -31,6 +31,7 @@ import answers as A  # noqa: E402
 import chat as CH  # noqa: E402
 import claims as C  # noqa: E402
 import receipt as R  # noqa: E402
+import referee as RF  # noqa: E402
 import table as T  # noqa: E402
 import vault as V  # noqa: E402
 import verdict as VD  # noqa: E402
@@ -115,9 +116,10 @@ def main() -> int:
         before = sum(1 for e in events[since + 1:] if e.get("event") == "unseal")
         gates.append(R.gate("test_opened_once", not before, f"the test set was opened {before}x before this verdict: "
                             "choices made after a look may fit it" if before else "no open before this verdict"))
+        gates.append(RF.gate(ws))
         notes = R.waive(gates, waivers)
 
-        if args.apply and all(g["pass"] for g in gates if g["id"] in ATTACKS):
+        if args.apply and all(g["pass"] for g in gates if g["id"] in (*ATTACKS, "referee_locked")):
             vault = json.loads((ws / "04-split" / "vault.json").read_text(encoding="utf-8"))
             try:
                 plain = V.unseal(vault, V.workspace_key(ws))
