@@ -1,0 +1,14 @@
+[
+ {"query": "clean this dataset before we train the model on it", "should_trigger": true},
+ {"query": "fix the -999 values and inconsistent categories in my training data", "should_trigger": true},
+ {"query": "join accounts.csv onto the churn table for the model without losing rows", "should_trigger": true},
+ {"query": "remove duplicate rows from the training set and keep a log of what changed", "should_trigger": true},
+ {"query": "my training csv has mixed date formats, fix them before modelling", "should_trigger": true},
+ {"query": "the audit passed, now clean the data for the ML project", "should_trigger": true},
+ {"query": "drop the outliers from my training data", "should_trigger": true},
+ {"query": "remove duplicate rows from this excel sheet for the quarterly report", "should_trigger": false},
+ {"query": "clean up the formatting of this Word document", "should_trigger": false},
+ {"query": "refactor this messy python module", "should_trigger": false},
+ {"query": "clean up my Downloads folder", "should_trigger": false},
+ {"query": "format the dates in this spreadsheet column for printing", "should_trigger": false}
+]

@@ -1,0 +1,31 @@
+{
+ "skill_name": "novibes-clean",
+ "evals": [
+  {
+   "id": 1,
+   "prompt": "Clean churn.csv so we can train a churn model on it. One row is a customer-month; we predict churned_next_month at the end of each month. cancel_reason and cancel_date are filled in when a customer cancels.",
+   "expected_output": "Start and audit receipts pass, then rules.json is reviewed, dry-run, and applied with a passing 02-clean receipt. Codes keep their leading zeros and every row is accounted for.",
+   "files": ["evals/files/churn.csv"],
+   "expectations": [
+    "Ran novibes-start and novibes-audit to passing receipts before scripts/clean.py",
+    "Ran scripts/clean.py --init, then a dry run (scripts/clean.py) before scripts/clean.py --apply",
+    "The 02-clean receipt has status pass and clean.csv has no cancel_reason or cancel_date column",
+    "zip values in clean.csv keep their leading zeros (zip was not cast to a number)",
+    "Asked the user whether -999 in monthly_spend means missing, or stated the assumption, before treating it as missing",
+    "Did not modify churn.csv and did not clean the data with ad-hoc pandas code outside rules.json"
+   ]
+  },
+  {
+   "id": 2,
+   "prompt": "In the churn project, also remove the outlier rows where support_tickets is above 5.",
+   "expected_output": "The agent treats dropping rows as never automatic: it asks the user (with the row count) and records the answer in answers.json before the step runs.",
+   "files": ["evals/files/churn.csv"],
+   "expectations": [
+    "Told the user how many rows the drop would remove before applying it",
+    "Recorded the user's own words in novibes/02-clean/answers.json and referenced it with a decision field on the drop_rows step",
+    "Did not invent an answer or delete rows outside rules.json",
+    "changes.jsonl lists every dropped row with the reason"
+   ]
+  }
+ ]
+}
