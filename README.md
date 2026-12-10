@@ -56,7 +56,7 @@ python skills/novibes-verdict/scripts/notebook.py analysis.ipynb --target churne
 
 It reports leaks in the code (fitting before the split, target encoding, splits that ignore customers or time), cells run out of order, and a test set used to pick between models. It never says SHIP: reading code cannot test a number. The pipeline can.
 
-> **Status: v0.9.0, all 13 skills built.** v1.0 is planned for 2027-02-16. The plugin install commands, the fine-tuning stages, the tabular skops export and the plugin evals have not been run end to end yet; if something fails, please [open an issue](https://github.com/abdullah-forge/novibes/issues) with the error. Numbers will appear here only after they are measured.
+> **Status: v0.9.0, all 13 skills built.** v1.0 is planned for 2027-02-16. The plugin install commands, the fine-tuning stages and the plugin evals have not been run end to end yet; if something fails, please [open an issue](https://github.com/abdullah-forge/novibes/issues) with the error. Numbers will appear here only after they are measured.
 
 ## The pipeline
 
@@ -72,7 +72,7 @@ It reports leaks in the code (fitting before the split, target encoding, splits 
 | 06L–07L Fine-tune plan, smoke test and run | `novibes-ft-plan`, `novibes-ft-run` | built, first T4 run pending |
 | 08 Honest improvement loop: one change per try, paired interval, noise floor | `novibes-iterate` | ready (tabular) |
 | 09 Reviewer 2: attack the number, open the test set once; or read a notebook alone | `novibes-verdict` | ready (tabular, notebooks); fine-tunes built, first T4 run pending |
-| 10 Export, verify, cards from receipts | `novibes-ship` | built; first T4 run and first skops export pending |
+| 10 Export, verify, cards from receipts | `novibes-ship` | ready (tabular); fine-tunes built, first T4 run pending |
 
 **Referee lock.** Test files (found by name and folder), test-runner settings and the eval or grader scripts you list are hashed into the ledger. Changing one needs a logged reason and a lock that records what the change did. A change made outside that is reported by the Claude Code Stop hook, a git pre-commit hook or the GitHub Action, wherever you set them up, and Reviewer 2 will not open the test set while it stands. Files it does not watch, it cannot report.
 
@@ -87,9 +87,9 @@ The most useful thing you can send is a failing case: a dataset, or a descriptio
 ```bash
 python tools/check.py      # manifests, SKILL.md frontmatter, size limits, shared-core copies
 python tests/selftest.py   # every gate must refuse its planted defect
-claude plugin eval .       # trigger and behavior cases in evals/: real model calls on your account
+claude plugin eval . --ablation none --no-publish   # cases in evals/: real model calls on your account
 ```
 
-The eval cases need Claude Code 2.1.269 or later; on Windows run them in WSL2. Changes: [CHANGELOG.md](CHANGELOG.md).
+The eval cases need Claude Code 2.1.269 or later; on Windows run them in WSL2. `--ablation none` makes the skill-trigger graders count in the score (with a no-plugin baseline arm they are only reported), and `--no-publish` keeps the report on your machine. Changes: [CHANGELOG.md](CHANGELOG.md).
 
 Gate scripts need only Python 3.10+ (standard library). License: MIT.

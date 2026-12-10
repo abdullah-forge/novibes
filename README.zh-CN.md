@@ -56,7 +56,7 @@ python skills/novibes-verdict/scripts/notebook.py analysis.ipynb --target churne
 
 它会报告代码里的泄漏（在切分之前做拟合、目标编码、忽略客户或时间的切分）、乱序执行的单元格，以及用测试集在多个模型之间做挑选。它从不给出 SHIP：只读代码无法检验一个数字。完整流程可以。
 
-> **状态：v0.9.0，13 个技能全部完成。** v1.0 计划于 2027-02-16 发布。插件安装命令、微调阶段、表格模型的 skops 导出和插件评测（plugin evals）都还没有端到端跑过；如果出了问题，请带上错误信息[提一个 issue](https://github.com/abdullah-forge/novibes/issues)。这里的数字只会在实际测量之后出现。
+> **状态：v0.9.0，13 个技能全部完成。** v1.0 计划于 2027-02-16 发布。插件安装命令、微调阶段和插件评测（plugin evals）都还没有端到端跑过；如果出了问题，请带上错误信息[提一个 issue](https://github.com/abdullah-forge/novibes/issues)。这里的数字只会在实际测量之后出现。
 
 ## 流程
 
@@ -72,7 +72,7 @@ python skills/novibes-verdict/scripts/notebook.py analysis.ipynb --target churne
 | 06L–07L 微调计划、冒烟测试与训练 | `novibes-ft-plan`、`novibes-ft-run` | 已完成，首次 T4 运行待进行 |
 | 08 诚实的改进循环：每次只改一处、配对区间、噪声底线 | `novibes-iterate` | 可用（表格） |
 | 09 Reviewer 2：攻击这个数字，测试集只开一次；或单独审阅一个 notebook | `novibes-verdict` | 可用（表格、notebook）；微调部分已完成，首次 T4 运行待进行 |
-| 10 导出、验证、由凭据生成的卡片 | `novibes-ship` | 已完成；首次 T4 运行和首次 skops 导出待进行 |
+| 10 导出、验证、由凭据生成的卡片 | `novibes-ship` | 可用（表格）；微调部分已完成，首次 T4 运行待进行 |
 
 **裁判锁（referee lock）。** 测试文件（按文件名和文件夹识别）、测试运行器的设置以及你列出的评测或评分脚本，都会被哈希记录进账本（ledger）。修改其中任何一个，都需要一条记录在案的理由，以及一次记录改动效果的上锁。在此之外的改动，会被 Claude Code 的 Stop hook、git pre-commit hook 或 GitHub Action（取决于你配置了哪些）报告出来；只要这样的改动还在，Reviewer 2 就不会打开测试集。它没有监视的文件，它也无法报告。
 
@@ -87,9 +87,9 @@ python skills/novibes-verdict/scripts/notebook.py analysis.ipynb --target churne
 ```bash
 python tools/check.py      # 清单文件、SKILL.md frontmatter、大小限制、共享核心的副本
 python tests/selftest.py   # 每个关卡都必须拒绝它被植入的缺陷
-claude plugin eval .       # evals/ 中的触发与行为用例：会在你的账号上产生真实的模型调用
+claude plugin eval . --ablation none --no-publish   # evals/ 中的用例：会在你的账号上产生真实的模型调用
 ```
 
-评测用例需要 Claude Code 2.1.269 或更高版本；在 Windows 上请在 WSL2 中运行。变更记录：[CHANGELOG.md](CHANGELOG.md)（英文）。
+评测用例需要 Claude Code 2.1.269 或更高版本；在 Windows 上请在 WSL2 中运行。`--ablation none` 让技能触发的评分项计入分数（带无插件基线时它们只做报告），`--no-publish` 让报告只留在你的电脑上。变更记录：[CHANGELOG.md](CHANGELOG.md)（英文）。
 
 关卡脚本只需要 Python 3.10+（标准库）。许可证：MIT。
