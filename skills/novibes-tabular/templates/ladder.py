@@ -14,12 +14,21 @@ Adapter mode, which novibes-verdict calls to refit the chosen rung on files it p
   python ladder.py --fit-predict TRAIN SCORE OUT --rung linear [--positive 1] [--seed N]
 fits on TRAIN (with the target), predicts SCORE (no target column) and writes OUT as row,pred.
 
+Export, for novibes-ship after a SHIP verdict (needs skops):
+  python ladder.py --export novibes/10-ship
+saves the rung cv_report chose, fitted on all of train with every seed as the verdict refit it, to model.skops,
+and model.json next to it: columns, classes, the frozen calibrator and threshold, the types a reader must trust.
+  python ladder.py --predict novibes/10-ship SCORE OUT
+loads that export (trusting only classes from scikit-learn, numpy and scipy, never a function) and writes OUT as row,pred and, for a
+binary task, calibrated (the frozen calibrator applied) and act (calibrated >= the frozen threshold).
+
 Edit it freely (features, models, more rungs), but keep every fitted step inside the Pipeline and keep the
 output format: cv_report lints this file and recomputes every number from these outputs.
 Verified on 2026-12-05: Python 3.12, scikit-learn 1.9.1, pandas 3.1.2, numpy 2.5.4.
 """
 import argparse
 import hashlib
+import importlib
 import json
 import sys
 from pathlib import Path
@@ -40,6 +49,8 @@ from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
 WS = Path("novibes")
 OUT = WS / "05T-tabular"
 SEEDS, FOLDS, MAX_LEVELS = [0, 1, 2, 3, 4], 5, 50
+EPS = 1e-6  # as novibes metrics.py clips probabilities before a logit
+SAFE = ("sklearn.", "numpy.", "scipy.")  # a loader trusts only classes from these: never a function, never builtins
 
 
 def split_files() -> dict:
@@ -156,6 +167,24 @@ def setup(train: pd.DataFrame):
     return task, target, y, numeric, categorical, skipped, positive
 
 
+def vote(preds, task: str):
+    """One prediction per row from the seeds: the mean, or for multiclass the most common class (object dtype, so
+    a tie's NaN row cannot turn labels 0, 1, 2 into 0.0, 1.0, 2.0)."""
+    return pd.DataFrame(preds, dtype=object).mode().iloc[0] if task == "multiclass" else np.mean(preds, axis=0)
+
+
+def safe_class(name: str) -> bool:
+    """A type name a loader may trust: a class (not a function such as builtins.exec or numpy.testing.runstring)
+    defined in scikit-learn, numpy or scipy."""
+    module, _, attr = name.rpartition(".")
+    if not name.startswith(SAFE):
+        return False
+    try:
+        return isinstance(getattr(importlib.import_module(module), attr, None), type)
+    except ImportError:  # shortcut: a nested class (Outer.Inner) is refused too; trust it by hand if one appears
+        return False
+
+
 def fit_predict(train_path: str, score_path: str, out_path: str, rung: str, positive=None, seeds=SEEDS) -> None:
     """The adapter novibes-verdict calls: the ladder's rung, fitted on TRAIN, predicting SCORE. The prediction
     is the mean over the seeds (the most common class, multiclass). novibes-iterate passes one seed at a time."""
@@ -164,8 +193,72 @@ def fit_predict(train_path: str, score_path: str, out_path: str, rung: str, posi
     own = next((c for c in y.unique() if label(c) == positive), own)  # verdict names the class cv_report used
     X, Xs = categories(train, numeric, categorical), categories(rows, numeric, categorical)
     preds = [predict(clone(rungs(task, numeric, categorical, seed)[rung]).fit(X, y), Xs, task, own) for seed in seeds]
-    pred = pd.DataFrame(preds).mode().iloc[0] if task == "multiclass" else np.mean(preds, axis=0)
-    pd.DataFrame({"row": range(len(Xs)), "pred": pred}).to_csv(out_path, index=False)
+    pd.DataFrame({"row": range(len(Xs)), "pred": vote(preds, task)}).to_csv(out_path, index=False)
+
+
+def calibrate(cal: dict | None, p):
+    """The frozen calibrator from calibration.json, as novibes metrics.calibrated applies it."""
+    p = np.asarray(p, dtype=float)
+    if not cal or cal.get("method") not in ("platt", "isotonic"):
+        return p
+    if cal["method"] == "platt":
+        q = np.clip(p, EPS, 1 - EPS)
+        return 1 / (1 + np.exp(-(cal["a"] * np.log(q / (1 - q)) + cal["b"])))
+    up, val = np.asarray(cal["upper"]), np.asarray(cal["value"])
+    return val[np.minimum(np.searchsorted(up, p, side="left"), len(val) - 1)]
+
+
+def export(out_dir: str) -> None:
+    """The approved model as files: the chosen rung on all of train, every seed, plus what serving needs."""
+    import skops.io as sio
+    files = split_files()
+    train = read(files["train"])
+    cv = json.loads((OUT / "cv_report.json").read_text(encoding="utf-8"))
+    task, target, y, numeric, categorical, _, own = setup(train)
+    own = next((c for c in y.unique() if label(c) == cv.get("positive")), own)
+    X = categories(train, numeric, categorical)
+    models = [clone(rungs(task, numeric, categorical, seed)[cv["chosen"]]).fit(X, y) for seed in SEEDS]
+    cal = json.loads((WS / "06T-calibrate" / "calibration.json").read_text(encoding="utf-8")) \
+        if task == "binary" else {}
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    sio.dump({"models": models}, out / "model.skops")
+    trust = sio.get_untrusted_types(file=out / "model.skops")
+    if any(not safe_class(t) for t in trust):
+        sys.exit(f"the export asks to trust {[t for t in trust if not safe_class(t)]}: keep functions and custom "
+                 "classes out of the saved model")
+    meta = {"format": "skops", "file": "model.skops", "task": task, "target": target, "rung": cv["chosen"],
+            "positive": None if own is None else label(own), "numeric": numeric, "categorical": categorical,
+            "classes": None if task == "regression" else [label(c) for c in models[0].classes_],
+            "seeds": SEEDS, "calibration": cal.get("calibration"),
+            "threshold": (cal.get("threshold") or {}).get("threshold"),
+            "untrusted_types": trust,
+            "versions": {"python": sys.version.split()[0], "scikit-learn": sklearn.__version__,
+                         "skops": __import__("skops").__version__, "numpy": np.__version__}}
+    (out / "model.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    print(f"wrote {out.as_posix()}/model.skops and model.json ({cv['chosen']}, {len(SEEDS)} seeds); "
+          "next: novibes-ship's tabular.py checks it")
+
+
+def predict_exported(model_dir: str, score_path: str, out_path: str) -> None:
+    """Serving: the export's prediction for SCORE, the mean over its seeds, then the frozen calibrator."""
+    import skops.io as sio
+    meta = json.loads((Path(model_dir) / "model.json").read_text(encoding="utf-8"))
+    path = Path(model_dir) / meta["file"]
+    trust = sio.get_untrusted_types(file=path)
+    if any(not safe_class(t) for t in trust):
+        sys.exit(f"{path} asks to trust {[t for t in trust if not safe_class(t)]}: only classes from scikit-learn, "
+                 "numpy and scipy are trusted (a function or another module can run code); refused")
+    models = sio.load(path, trusted=trust)["models"]
+    X = categories(read(Path(score_path)), meta["numeric"], meta["categorical"])
+    task = meta["task"]
+    own = next((c for c in models[0].classes_ if label(c) == meta["positive"]), None) if task == "binary" else None
+    preds = [predict(m, X, task, own) for m in models]
+    out = pd.DataFrame({"row": range(len(X)), "pred": vote(preds, task)})
+    if task == "binary":
+        out["calibrated"] = calibrate(meta["calibration"], out["pred"])
+        out["act"] = out["calibrated"] >= meta["threshold"] if meta["threshold"] is not None else False
+    out.to_csv(out_path, index=False)
 
 
 def main() -> None:
@@ -213,10 +306,16 @@ if __name__ == "__main__":
     ap.add_argument("--rung", help="with --fit-predict: dummy, linear or gbdt")
     ap.add_argument("--positive", help="with --fit-predict: the positive class, as cv_report recorded it")
     ap.add_argument("--seed", type=int, help="with --fit-predict: this one seed instead of all (novibes-iterate)")
+    ap.add_argument("--export", metavar="DIR", help="save the approved model for novibes-ship (needs skops)")
+    ap.add_argument("--predict", nargs=3, metavar=("DIR", "SCORE", "OUT"), help="predict with an export")
     args = ap.parse_args()
     if args.fit_predict and not args.rung:
         ap.error("--fit-predict needs --rung")
-    if args.fit_predict:
+    if args.export:
+        export(args.export)
+    elif args.predict:
+        predict_exported(*args.predict)
+    elif args.fit_predict:
         fit_predict(*args.fit_predict, args.rung, args.positive, SEEDS if args.seed is None else [args.seed])
     else:
         main()

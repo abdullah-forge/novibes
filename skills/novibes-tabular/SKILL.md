@@ -32,7 +32,9 @@ It needs scikit-learn, pandas and numpy (`pip install scikit-learn pandas`). If 
 - Every fitted step (scaler, imputer, encoder, selector, resampler) goes inside the Pipeline, so each fold fits its own.
 - Keep the output format: cv_report recomputes every number from these files.
 
-The user's own training code works too, if it writes the same three files: `oof.csv` (`row, rung, seed, fold, pred`), `valid_pred.csv` (`row, rung, seed, pred`) and `ladder.json` (`task`, `positive`, `cv`, `rungs`, `seeds`). It must include a `dummy` rung and 5 seeds, and `fold` must name the fold that held each row out (calibrate cross-fits on it). For binary tasks, `pred` is the probability of the positive class, and `positive` is written as in the split file (`true`, not `True`).
+The template also has the modes later stages call: `--fit-predict` (novibes-verdict and novibes-iterate refit a rung), and `--export` and `--predict` (novibes-ship saves the approved model with skops and checks it).
+
+The user's own training code works too, if it writes the same three files: `oof.csv` (`row, rung, seed, fold, pred`), `valid_pred.csv` (`row, rung, seed, pred`) and `ladder.json` (`task`, `positive`, `cv`, `rungs`, `seeds`). It must include a `dummy` rung and 5 seeds, and `fold` must name the fold that held each row out (calibrate cross-fits on it). Later stages run it again through modes the template has: give it `--fit-predict` now, and `--export` and `--predict` if the model may ship, since changing the file after the verdict costs a second test open. For binary tasks, `pred` is the probability of the positive class, and `positive` is written as in the split file (`true`, not `True`).
 
 ## 2. Lint and report: a dry run
 
