@@ -19,7 +19,8 @@ Export, for novibes-ship after a SHIP verdict (needs skops):
 saves the rung cv_report chose, fitted on all of train with every seed as the verdict refit it, to model.skops,
 and model.json next to it: columns, classes, the frozen calibrator and threshold, the types a reader must trust.
   python ladder.py --predict novibes/10-ship SCORE OUT
-loads that export (trusting only classes from scikit-learn, numpy and scipy, never a function) and writes OUT as row,pred and, for a
+loads that export (trusting only classes from scikit-learn, numpy and scipy, plus functools.partial and
+sklearn's check_array, which gradient boosting needs; never another function) and writes OUT as row,pred and, for a
 binary task, calibrated (the frozen calibrator applied) and act (calibrated >= the frozen threshold).
 
 Edit it freely (features, models, more rungs), but keep every fitted step inside the Pipeline and keep the
@@ -51,6 +52,9 @@ OUT = WS / "05T-tabular"
 SEEDS, FOLDS, MAX_LEVELS = [0, 1, 2, 3, 4], 5, 50
 EPS = 1e-6  # as novibes metrics.py clips probabilities before a logit
 SAFE = ("sklearn.", "numpy.", "scipy.")  # a loader trusts only classes from these: never a function, never builtins
+# ...and exactly these, which a gbdt rung's skops file names (skops 0.16, scikit-learn 1.9). A partial wraps a
+# function that skops lists on its own, so partial(exec) is still refused for exec.
+TRUSTED = {"functools.partial", "sklearn.utils.validation.check_array"}
 
 
 def split_files() -> dict:
@@ -174,9 +178,11 @@ def vote(preds, task: str):
 
 
 def safe_class(name: str) -> bool:
-    """A type name a loader may trust: a class (not a function such as builtins.exec or numpy.testing.runstring)
-    defined in scikit-learn, numpy or scipy."""
+    """A type name a loader may trust: one of TRUSTED, or a class (not a function such as builtins.exec or
+    numpy.testing.runstring) defined in scikit-learn, numpy or scipy."""
     module, _, attr = name.rpartition(".")
+    if name in TRUSTED:
+        return True
     if not name.startswith(SAFE):
         return False
     try:

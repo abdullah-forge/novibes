@@ -1369,7 +1369,8 @@ def export(out_dir):
             "rung": "gbdt" if defect == "other_rung" else cv["chosen"], "positive": cv["positive"],
             "numeric": [], "categorical": FEATURES, "seeds": [0], "calibration": cal["calibration"],
             "threshold": cal["threshold"]["threshold"] + (0.1 if defect == "threshold" else 0),
-            "untrusted_types": ["mymodule.Custom"] if defect == "trust" else []}
+            "untrusted_types": ["functools.partial", "sklearn.utils.validation.check_array", "numpy.dtype"]
+            + (["mymodule.Custom"] if defect == "trust" else [])}
     if defect == "no_trust":
         del meta["untrusted_types"]
     with open(os.path.join(out_dir, "model.json"), "w", encoding="utf-8") as f:

@@ -36,6 +36,7 @@ import table as T  # noqa: E402
 STAGE, UPSTREAM = "10-ship", "09-verdict"
 SAME = 1e-6  # the most an export's prediction may differ from the refit's: a saved model predicts as it did
 SAFE = ("sklearn.", "numpy.", "scipy.")  # types a loader may trust; --predict also refuses functions among them
+TRUSTED = {"functools.partial", "sklearn.utils.validation.check_array"}  # a gbdt export needs these (skops 0.16)
 KEYS = ("format", "file", "task", "target", "rung", "positive", "numeric", "categorical", "seeds", "calibration",
         "threshold", "untrusted_types")  # what model.json must hold: --export writes them
 
@@ -78,8 +79,9 @@ def card(ws: Path, name: str, meta: dict, ship: dict) -> str:
              f"| Export, valid | {ship['valid_score']} |", ""]
     if "threshold" in t:
         th = t["threshold"]
-        lines += [f"Decisions: act when the calibrated probability is at least {th['threshold']} "
-                  f"({meta['calibration'].get('method') if meta.get('calibration') else 'no'} calibration, frozen "
+        method = (meta.get("calibration") or {}).get("method") or "none"
+        lines += [f"Decisions: act when the {'calibrated ' if method != 'none' else ''}probability is at least "
+                  f"{th['threshold']} ({'no' if method == 'none' else method} calibration, frozen "
                   f"before the test opened). On test: precision {th['precision']}, recall {th['recall']}, cost per "
                   f"row {th['cost_per_row']} (never acting: {th['cost_never_act']}).", ""]
     lines += ["## Data", "", f"- rows: {', '.join(f'{k} {split[k]}' for k in ('train', 'valid', 'test') if k in split)}",
@@ -153,7 +155,7 @@ def main() -> int:
         s = round(M.score(metric, yv, raw), 4)
     except ValueError as e:
         R.die(f"valid cannot be scored with {metric} ({e})", R.USAGE)
-    trust = [t for t in meta["untrusted_types"] if not str(t).startswith(SAFE)]
+    trust = [t for t in meta["untrusted_types"] if not (str(t).startswith(SAFE) or str(t) in TRUSTED)]
     gates = [
         R.gate("export_matches_approved", off <= (0 if task == "multiclass" else SAME) and meta.get("rung") == rung,
                f"{diff} against the {rung} rung refit on train as the verdict did"
@@ -172,7 +174,8 @@ def main() -> int:
         bad_act = sum(g["act"] != (w >= t) for g, w in zip(got, want))
         same = bad_p <= SAME and not bad_act and meta.get("threshold") == t
         gates.append(R.gate("calibration_matches", same,
-                            f"{cal['calibration']['method']} calibrator and threshold {t} as frozen" if same else
+                            f"{cal['calibration']['method'].replace('none', 'no')} calibrator and threshold {t} as "
+                            "frozen" if same else
                             f"the export's calibrated probabilities differ by up to {bad_p:.2g} and {bad_act} decision(s) "
                             f"differ from the frozen calibrator and threshold {t} (model.json says "
                             f"{meta.get('threshold')})"))

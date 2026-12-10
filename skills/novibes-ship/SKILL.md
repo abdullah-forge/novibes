@@ -64,13 +64,13 @@ python scripts/tabular.py --python .venv/bin/python
 python scripts/tabular.py --python .venv/bin/python --apply --name churn-v1
 ```
 
-`--export DIR` refits the chosen rung on all of train with every seed, as the verdict did, and saves `model.skops` with `model.json` beside it: columns, classes, the frozen calibrator and threshold, and the types the file asks a loader to trust. It refuses to save a model that needs anything but classes from scikit-learn, numpy and scipy. The check also calls `--predict DIR SCORE OUT` (the template has it), which loads the export, trusting only such classes (never a function: `builtins.exec` in a file would run code), and writes `row,pred` and, for a binary task, `calibrated,act`. A user's own training code needs both modes, added before the verdict; its `model.json` must hold `format` (skops), `file`, `task`, `target`, `rung`, `positive`, `numeric`, `categorical`, `seeds`, `calibration`, `threshold` and `untrusted_types`.
+`--export DIR` refits the chosen rung on all of train with every seed, as the verdict did, and saves `model.skops` with `model.json` beside it: columns, classes, the frozen calibrator and threshold, and the types the file asks a loader to trust. It refuses to save a model that needs anything but classes from scikit-learn, numpy and scipy, plus `functools.partial` and `sklearn.utils.validation.check_array`, which a gradient-boosting model needs. The check also calls `--predict DIR SCORE OUT` (the template has it), which loads the export trusting only those (never another function: `builtins.exec` in a file would run code; a `partial` around one lists that function too), and writes `row,pred` and, for a binary task, `calibrated,act`. A user's own training code needs both modes, added before the verdict; its `model.json` must hold `format` (skops), `file`, `task`, `target`, `rung`, `positive`, `numeric`, `categorical`, `seeds`, `calibration`, `threshold` and `untrusted_types`.
 
 | Gate | Fails when | Usual fix | Waivable |
 |---|---|---|---|
 | `export_matches_approved` | on valid, the export's predictions differ from the approved rung refit on train by more than 1e-6 (any label, multiclass), or it is another rung | export again with the code the verdict attacked, unchanged | no |
 | `export_keeps_valid_score` | its valid score is not the verdict card's | the same | no |
-| `export_loads_safely` | the file is not skops, or `model.json` lists a type to trust outside scikit-learn, numpy and scipy (custom code would run on load) | keep functions and custom classes out of the saved model | no |
+| `export_loads_safely` | the file is not skops, or `model.json` lists a type to trust outside scikit-learn, numpy and scipy, besides the two names above (custom code would run on load) | keep functions and custom classes out of the saved model | no |
 | `calibration_matches` | binary: its calibrated probabilities or decisions differ from the frozen calibrator and threshold | export again; never recalibrate after the verdict | no |
 | `referee_locked` | as for fine-tunes | | no |
 
