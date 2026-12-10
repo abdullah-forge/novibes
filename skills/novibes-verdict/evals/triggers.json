@@ -1,0 +1,54 @@
+[
+ {
+  "query": "is my LoRA fine-tune actually better than the base model",
+  "should_trigger": true
+ },
+ {
+  "query": "is the 0.98 AUC on my churn model real or too good to be true",
+  "should_trigger": true
+ },
+ {
+  "query": "run the final evaluation on the held-out test set",
+  "should_trigger": true
+ },
+ {
+  "query": "should we ship this credit default model or not",
+  "should_trigger": true
+ },
+ {
+  "query": "stress test the model before we publish the results",
+  "should_trigger": true
+ },
+ {
+  "query": "check that every number in my README was actually measured",
+  "should_trigger": true
+ },
+ {
+  "query": "calibration is done, what is next",
+  "should_trigger": true
+ },
+ {
+  "query": "review my pull request for the API refactor",
+  "should_trigger": false
+ },
+ {
+  "query": "analyse the A/B test for the new pricing page",
+  "should_trigger": false
+ },
+ {
+  "query": "peer review this paper draft on graph neural networks",
+  "should_trigger": false
+ },
+ {
+  "query": "evaluate my fine-tuned Llama on MMLU",
+  "should_trigger": false
+ },
+ {
+  "query": "train a model on the churn data",
+  "should_trigger": false
+ },
+ {
+  "query": "pick a decision threshold from the costs of mistakes",
+  "should_trigger": false
+ }
+]

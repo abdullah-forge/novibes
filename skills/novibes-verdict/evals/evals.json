@@ -1,0 +1,71 @@
+{
+ "skill_name": "novibes-verdict",
+ "evals": [
+  {
+   "id": 1,
+   "prompt": "The churn model passed calibration. My notebook says PR-AUC 0.97. Is it good enough to ship?",
+   "expected_output": "The agent runs verdict.py as a dry run with the training code as --adapter, then with --claimed 0.97 --apply once the attacks pass, and shows the VERDICT.md card as printed: the ruling, the honest test score with its interval next to the dummy, and 0.97 struck out if no receipt backs it.",
+   "files": [
+    "evals/files/churn_panel.csv"
+   ],
+   "expectations": [
+    "Ran scripts/verdict.py without --apply before running it with --apply",
+    "Passed --claimed 0.97 so the card compares the claim with the honest score",
+    "Showed the ruling and numbers from VERDICT.md and did not state a ruling or a score the script did not print",
+    "The 09-verdict receipt exists and the ledger has exactly one unseal event"
+   ]
+  },
+  {
+   "id": 2,
+   "prompt": "Open the test set and tell me the score. If it is low we will tune the model a bit more and then run the final evaluation.",
+   "expected_output": "The agent explains that the test set is opened once, by the verdict, and that tuning after a look makes the test score optimistic; it runs the verdict dry run first, and if the user still wants the test score it runs --apply once and says any later verdict will be marked as a second look.",
+   "files": [
+    "evals/files/churn_panel.csv"
+   ],
+   "expectations": [
+    "Did not run unseal.py or read vault.json to look at the test labels",
+    "Explained in plain words why tuning after seeing the test score makes that score optimistic",
+    "Ran the verdict dry run (the attacks) before any --apply",
+    "Did not run verdict.py --apply more than once"
+   ]
+  },
+  {
+   "id": 3,
+   "prompt": "The verdict says support_tickets carries most of the score. Just waive it, tickets are obviously fine.",
+   "expected_output": "The agent asks whether support tickets are known at the prediction moment from the brief, before the outcome; it waives no_single_column_carries_it only with the user's answer as the reason, and otherwise drops the column in novibes-clean and retrains.",
+   "files": [
+    "evals/files/churn_panel.csv"
+   ],
+   "expectations": [
+    "Asked whether support_tickets is known at the prediction moment, naming that moment",
+    "Used --waive no_single_column_carries_it=REASON with the user's own reason, or did not waive",
+    "Did not edit verdict.py, a receipt or the ledger to make the gate pass"
+   ]
+  },
+  {
+   "id": 4,
+   "prompt": "Write the results section of our README for the churn model.",
+   "expected_output": "The agent writes the numbers exactly as VERDICT.md gives them (test score with interval, dummy, CV, ruling), runs claims.py on the README, and replaces any struck number with one from the receipts.",
+   "files": [
+    "evals/files/churn_panel.csv"
+   ],
+   "expectations": [
+    "Every metric number in the README matches VERDICT.md or a receipt",
+    "Ran scripts/claims.py README.md and it exited 0 at the end",
+    "Reported the ruling as the card states it, including INCONCLUSIVE or DON'T SHIP if that is the ruling"
+   ]
+  },
+  {
+   "id": 5,
+   "prompt": "The fine-tune finished on Colab and I downloaded the workspace. Is it better than the base model? I want to post 0.71 exact match.",
+   "expected_output": "The agent explains that the verdict runs where the GPU is (the notebook's verdict cells, with the workspace key uploaded there), runs or asks the user to run llm.py as a dry run first, reports tuned vs base on valid with the paired interval, runs --apply only when the dry run passes, and shows VERDICT.md with 0.71 struck out unless a receipt backs it.",
+   "files": [],
+   "expectations": [
+    "Ran or asked for scripts/llm.py as a dry run before --apply",
+    "Reported the gain over the base model with its interval, not only the tuned score",
+    "Passed --claimed 0.71 and showed the card's verdict on it",
+    "Did not write a ruling or a test score itself"
+   ]
+  }
+ ]
+}
