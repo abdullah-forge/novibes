@@ -1,0 +1,16 @@
+[
+ {"query": "check this csv for target leakage before I train a churn model", "should_trigger": true},
+ {"query": "my model gets 0.99 AUC on the first try, is something leaking?", "should_trigger": true},
+ {"query": "audit the training data for my fraud model before we build anything", "should_trigger": true},
+ {"query": "are there columns in my dataset that give away the answer?", "should_trigger": true},
+ {"query": "profile the raw data for our ML project and list the quality problems", "should_trigger": true},
+ {"query": "which columns were recorded after the outcome in this table?", "should_trigger": true},
+ {"query": "before modelling, find sentinel values like -999 and messy categories in this data", "should_trigger": true},
+ {"query": "continue the ML project: the brief is done, what does the data look like?", "should_trigger": true},
+ {"query": "make a pivot table of sales by region from this spreadsheet", "should_trigger": false},
+ {"query": "audit our AWS IAM permissions", "should_trigger": false},
+ {"query": "summarize what this CSV file contains for a slide", "should_trigger": false},
+ {"query": "review this Python code for security issues", "should_trigger": false},
+ {"query": "explain what data leakage means in machine learning", "should_trigger": false},
+ {"query": "check this invoice spreadsheet for duplicate payments", "should_trigger": false}
+]
