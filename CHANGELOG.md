@@ -10,6 +10,7 @@ Added:
 - `novibes-ship`: `tabular.py`, export checks for tabular models. The export's valid predictions, score, calibrated probabilities and decisions must match the approved model, and loading it may trust only classes from scikit-learn, numpy and scipy, plus `functools.partial` and scikit-learn's `check_array` (gradient boosting needs them), never another function. Checked with skops 0.16 on every rung. It writes a MODEL_CARD.md from the receipts. The ladder template got `--export` (skops) and `--predict`.
 - `evals/`: `claude plugin eval` cases. Each skill has one trigger case, three requests outside the pack must trigger no skill, and one behavior case covers a test set used to pick a model. `tools/check.py` checks their format.
 - `README.zh-CN.md`.
+- CI runs `claude plugin validate --strict` (Claude Code 2.1.341); the plugin manifests name an author.
 - Referee lock (`shared/referee.py`). Tests, test-runner settings and listed grader scripts are hashed into the ledger. A change needs a logged unlock and a lock. It is checked by the Stop hook, a git pre-commit hook and the GitHub Action (`action.yml`), and Reviewer 2 keeps the test set sealed while a change stands.
 - `novibes-iterate`: one change per try. A change is kept only when its paired interval over seed pairs clears the noise floor and its shuffled-label run falls to chance. Every try is counted from the ledger.
 - `RULES.md` (the rules without the pack) and `INSTALL.md`.
@@ -22,4 +23,4 @@ The first 12 skills, from `novibes-start` to `novibes-ship` (fine-tunes): receip
 
 - One fine-tune end to end on a free Colab T4 (`train.py` has never been executed).
 - `claude plugin eval .` (real model calls on the owner's account).
-- The plugin install commands in README.md.
+- Adding the marketplace from GitHub (the install is tested from a local clone).
