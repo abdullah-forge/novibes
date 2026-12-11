@@ -56,7 +56,7 @@ python skills/novibes-verdict/scripts/notebook.py analysis.ipynb --target churne
 
 它会报告代码里的泄漏（在切分之前做拟合、目标编码、忽略客户或时间的切分）、乱序执行的单元格，以及用测试集在多个模型之间做挑选。它从不给出 SHIP：只读代码无法检验一个数字。完整流程可以。
 
-> **状态：v0.9.0，13 个技能全部完成。** v1.0 计划于 2027-02-16 发布。插件安装命令、微调阶段和插件评测（plugin evals）都还没有端到端跑过；如果出了问题，请带上错误信息[提一个 issue](https://github.com/abdullah-forge/novibes/issues)。这里的数字只会在实际测量之后出现。
+> **状态：v0.9.0，13 个技能全部完成。** v1.0 计划于 2027-02-16 发布。微调阶段和插件评测（plugin evals）都还没有端到端跑过，插件安装也只在本地克隆上测试过；如果出了问题，请带上错误信息[提一个 issue](https://github.com/abdullah-forge/novibes/issues)。这里的数字只会在实际测量之后出现。
 
 ## 流程
 
