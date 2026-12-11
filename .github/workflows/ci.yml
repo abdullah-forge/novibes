@@ -35,12 +35,19 @@ jobs:
         with:
           workspace: .ci-referee
 
-  ci-ok:  # the one check main requires: it fails if any leg above failed or was cancelled, and stays valid when the matrix changes
+  plugin:  # Claude Code's own manifest check: the plugin, its marketplace, 13 skills and the Stop hook
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: npx --yes @anthropic-ai/claude-code@2.1.341 plugin validate --strict .  # pinned; bump by hand
+
+  ci-ok:  # the one check main requires: it fails if any job above failed or was cancelled, and stays valid when the matrix changes
     if: always()
-    needs: check
+    needs: [check, plugin]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: test "${{ needs.check.result }}" = success
-# shortcut: official validators (skills-ref, claude plugin validate --strict, gitleaks, SkillSpector)
-# join in milestone M7, each once it has been run and verified against this repo.
+      - run: test "${{ needs.check.result }}" = success && test "${{ needs.plugin.result }}" = success
+# shortcut: other official validators (skills-ref, gitleaks, SkillSpector) join once each has been run and verified
+# against this repo.
