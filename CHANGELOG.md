@@ -10,12 +10,12 @@ Added:
 - `novibes-ship`: `tabular.py`, export checks for tabular models. The export's valid predictions, score, calibrated probabilities and decisions must match the approved model, and loading it may trust only classes from scikit-learn, numpy and scipy, plus `functools.partial` and scikit-learn's `check_array` (gradient boosting needs them), never another function. Checked with skops 0.16 on every rung. It writes a MODEL_CARD.md from the receipts. The ladder template got `--export` (skops) and `--predict`.
 - `evals/`: `claude plugin eval` cases. Each skill has one trigger case, three requests outside the pack must trigger no skill, and one behavior case covers a test set used to pick a model. `tools/check.py` checks their format.
 - `README.zh-CN.md`.
-
-Changed:
-- `novibes-start` and `RULES.md`: what to do when nobody can answer (`claude -p`, CI, a scheduled job). Answer from the task's own files and quote the line; if they are silent, take the reading that cannot flatter the estimate; never waive a gate to get past it; end with a list of the decisions. The skill has one default per stage that asks the user: start, audit, clean, scrub, split, verdict. Checked by hand on a task with copied rows (`scrub --drop-exact`, then `split` passes `no_exact_twins`); not yet run with a model.
 - Referee lock (`shared/referee.py`). Tests, test-runner settings and listed grader scripts are hashed into the ledger. A change needs a logged unlock and a lock. It is checked by the Stop hook, a git pre-commit hook and the GitHub Action (`action.yml`), and Reviewer 2 keeps the test set sealed while a change stands.
 - `novibes-iterate`: one change per try. A change is kept only when its paired interval over seed pairs clears the noise floor and its shuffled-label run falls to chance. Every try is counted from the ledger.
 - `RULES.md` (the rules without the pack) and `INSTALL.md`.
+
+Changed:
+- `novibes-start` and `RULES.md`: what to do when nobody can answer (`claude -p`, CI, a scheduled job). Answer from the task's own files and quote the line; if they are silent, take the reading that cannot flatter the estimate; never waive a gate to get past it; end with a list of the decisions. The skill has one default per stage that asks the user: start, audit, clean, scrub, split, verdict. Checked by hand on a task with copied rows (`scrub --drop-exact`, then `split` passes `no_exact_twins`); not yet run with a model.
 
 ## 0.1.0
 
