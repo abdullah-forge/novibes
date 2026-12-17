@@ -12,7 +12,7 @@ English | [简体中文](README.zh-CN.md)
 - tabular ML or LLM fine-tuning on the hardware you actually have
 - an honest verdict before you ship
 
-A coding agent can clean data, train a model and report a great score in one sitting. Often the score is wrong: a column written after the outcome, the same customer in train and test, a test set opened ten times. novibes gives the agent gates it cannot talk its way past. Every stage writes a receipt, and the next stage checks that receipt before it runs, so the gates hold in any coding agent, not just ones with hooks.
+When an agent trains a model, you shouldn't have to take its prose on faith. novibes puts a receipt behind every number—row counts, leak-suspect decisions, split boundaries, baseline comparisons, and a Reviewer 2 check that attacks the score before opening the sealed test set once. Every stage writes a receipt, and the next stage checks that receipt before it runs, so the gates hold in any coding agent, not just ones with hooks.
 
 ## What a gate looks like
 
