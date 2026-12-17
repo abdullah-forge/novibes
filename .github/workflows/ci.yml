@@ -2,10 +2,16 @@ name: ci
 
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:  # a new push to a pull request cancels its older run; runs on main always finish
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -15,16 +21,33 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python: ["3.10", "3.12"]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
+      - run: python -m compileall -q skills shared tools tests  # every file parses on this Python, not only the ones the tests import
       - run: python tools/check.py
       - run: python tests/selftest.py
       - run: python skills/novibes-start/scripts/referee.py lock --ws .ci-referee  # lock this repo's own tests
       - uses: ./  # the referee Action itself, against that lock
         with:
           workspace: .ci-referee
-# shortcut: official validators (skills-ref, claude plugin validate --strict, gitleaks, SkillSpector)
-# join in milestone M7, each once it has been run and verified against this repo.
+
+  plugin:  # Claude Code's own manifest check: the plugin, its marketplace, 13 skills and the Stop hook
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: npx --yes @anthropic-ai/claude-code@2.1.341 plugin validate --strict .  # pinned; bump by hand
+
+  ci-ok:  # the one check main requires: it fails if any job above failed or was cancelled, and stays valid when the matrix changes
+    if: always()
+    needs: [check, plugin]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ needs.check.result }}" = success && test "${{ needs.plugin.result }}" = success
+# shortcut: other official validators (skills-ref, gitleaks, SkillSpector) join once each has been run and verified
+# against this repo.

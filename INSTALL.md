@@ -21,7 +21,7 @@ The plugin brings the 13 skills and a Stop hook (see "Referee lock" below).
 
 Then ask the agent to train a model on your data; it starts with `novibes-start`.
 
-> Not tested yet: the plugin install commands above and installs on agents other than Claude Code. If one fails, please open an issue with the error.
+> Tested with Claude Code 2.1.341 from a local clone (`claude plugin marketplace add <folder>`, then the install above): the 13 skills load and the Stop hook reports a silently edited test. Not tested yet: adding the marketplace from GitHub, and installs on agents other than Claude Code. If one fails, please open an issue with the error.
 
 ## 3. Referee lock outside the agent
 
