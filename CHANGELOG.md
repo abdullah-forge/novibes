@@ -15,6 +15,9 @@ Added:
 - `novibes-iterate`: one change per try. A change is kept only when its paired interval over seed pairs clears the noise floor and its shuffled-label run falls to chance. Every try is counted from the ledger.
 - `RULES.md` (the rules without the pack) and `INSTALL.md`.
 
+Changed:
+- `novibes-start` and `RULES.md`: what to do when nobody can answer (`claude -p`, CI, a scheduled job). Answer from the task's own files and quote the line; if they are silent, take the reading that cannot flatter the estimate; never waive a gate to get past it; end with a list of the decisions. The skill has one default per stage that asks the user: start, audit, clean, scrub, split, verdict. Checked by hand on a task with copied rows (`scrub --drop-exact`, then `split` passes `no_exact_twins`); not yet run with a model.
+
 ## 0.1.0
 
 The first 12 skills, from `novibes-start` to `novibes-ship` (fine-tunes): receipts and a chained ledger, audit, clean, scrub, a leak-free split with a sealed test set, the tabular ladder with leaklint and calibration, SFT data, the fine-tune plan and run, and Reviewer 2 for tabular models and fine-tunes. Not tagged.

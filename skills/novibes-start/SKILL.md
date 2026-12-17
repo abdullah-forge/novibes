@@ -104,6 +104,26 @@ Rules for you, the agent:
 
 It logs; it does not block edits. The sealed test set is not listed: the split receipt already hashes it.
 
+## When no one can answer
+
+Some runs have nobody to ask: `claude -p`, CI, a scheduled job, or a user who said they will not be around. You are in one when you have no question tool and the request names files you must deliver. Then **do not end your turn on a question**: a run that stops there delivers nothing. Answer it yourself, in this order:
+
+1. **The task's own files.** The request, the README or the data notes often answer it ("the same 40 stores", "patients we have never seen"). Quote the line in the reason you record.
+2. **The reading that cannot flatter the estimate**, when the files are silent. Say which one you took.
+3. **Never waive or weaken a gate to get past it.**
+
+| Where it asks | Without a user |
+|---|---|
+| `start`: prediction moment, entity, time column | From the files. `none` only after checking the data. If they are silent, name the repeating column as the entity: an estimate too low is safer than one too high. |
+| `audit`: keep or drop a suspect column | Keep it only if the files say it is known at the prediction moment (quote them). Otherwise drop it, reason "not shown to be known at the prediction moment". |
+| `clean`: `CHOOSE ONE` date format | The format the README or the file's other dates use; else the one that parses every value. |
+| `scrub`: duplicates stay until the user agrees | Leave them. If `split` then fails `no_exact_twins` (or `few_near_twins`), rerun `scrub` with `--drop-exact` (or `--drop-near`) and split again. |
+| `split`: entities and time both present | Cut the way deployment will: unseen entities mean `--by group`, a later period means `--by time`. |
+| `split`: a gate fails | Fix the split or the data. `--waive` only with a reason quoted from the task's files. With none, keep the failed gate in your report and give the lower number. |
+| `verdict`: "is `<column>` known at the prediction moment?" | Answer from the files and waive with the quote. Silent: it is not known; drop it in `novibes-clean` and rerun. |
+
+End with a short list, **Decided without you**: one line per decision (stage, question, answer, where the answer came from). The reasons you wrote and the waives are already in the receipts; the list tells the person where to look.
+
 ## The five rules
 
 Full text with reasons: `references/rules.md`.
