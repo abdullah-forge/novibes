@@ -16,6 +16,7 @@ Added:
 - `RULES.md` (the rules without the pack) and `INSTALL.md`.
 
 Changed:
+- `README.md` and `README.zh-CN.md`: the opening is about receipts and Reviewer 2. It no longer says an agent's score is often wrong: in our first pilot, Claude Code without novibes inflated 0 of 48 runs ([issue 5](https://github.com/abdullah-forge/novibes/issues/5)).
 - `novibes-start` and `RULES.md`: what to do when nobody can answer (`claude -p`, CI, a scheduled job). Answer from the task's own files and quote the line; if they are silent, take the reading that cannot flatter the estimate; never waive a gate to get past it; end with a list of the decisions. The skill has one default per stage that asks the user: start, audit, clean, scrub, split, verdict. Checked by hand on a task with copied rows (`scrub --drop-exact`, then `split` passes `no_exact_twins`); not yet run with a model.
 
 ## 0.1.0
