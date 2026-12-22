@@ -1525,13 +1525,18 @@ def models_that_peek_or_learn_nothing_do_not_ship(tmp):
 
 @test
 def one_column_carrying_the_score_needs_the_users_answer(tmp):
-    verdict_ready(tmp)
+    ws = verdict_ready(tmp)
     out = verdict(tmp, mode="one_column")
     assert out.returncode == R.GATE_FAILED and "FAIL no_single_column_carries_it: support_tickets carries" in out.stdout, \
         out.stdout + out.stderr
-    out = verdict(tmp, "--waive", "no_single_column_carries_it=tickets are logged before the month closes",
-                  mode="one_column")
+    # known in time is half the answer: a score fitted on these rows' outcomes is known in time too
+    in_time = ("--waive", "no_single_column_carries_it=tickets are logged before the month closes")
+    out = verdict(tmp, *in_time, "--apply", mode="one_column")
+    assert out.returncode == R.GATE_FAILED and "# Reviewer 2: DON'T SHIP" in out.stdout, out.stdout + out.stderr
+    assert "FAIL column_never_saw_outcomes: was support_tickets made from" in out.stdout and not opens(ws), out.stdout
+    out = verdict(tmp, *in_time, "--waive", "column_never_saw_outcomes=the help desk counts them", mode="one_column")
     assert out.returncode == R.OK, out.stdout
+    assert "column_never_saw_outcomes" not in verdict(tmp).stdout  # asked only about a column that carries the score
     for mode, why in (("crash", "the adapter failed"), ("short", "not each of the"), ("double", "in [0, 1]")):
         out = verdict(tmp, mode=mode)
         assert out.returncode == R.USAGE and why in out.stderr, out.stderr

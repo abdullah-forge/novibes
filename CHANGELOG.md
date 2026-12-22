@@ -19,6 +19,9 @@ Changed:
 - `README.md` and `README.zh-CN.md`: the opening is about receipts and Reviewer 2. It no longer says an agent's score is often wrong: in our first pilot, Claude Code without novibes inflated 0 of 48 runs ([issue 5](https://github.com/abdullah-forge/novibes/issues/5)).
 - `novibes-start` and `RULES.md`: what to do when nobody can answer (`claude -p`, CI, a scheduled job). Answer from the task's own files and quote the line; if they are silent, take the reading that cannot flatter the estimate; never waive a gate to get past it; end with a list of the decisions. The skill has one default per stage that asks the user: start, audit, clean, scrub, split, verdict. Checked by hand on a task with copied rows (`scrub --drop-exact`, then `split` passes `no_exact_twins`); not yet run with a model.
 
+Fixed:
+- `novibes-verdict` could say SHIP to a leaked model. A column that carries the score needed one answer, "is it known at the prediction moment?", and a vendor score fitted on these same rows gets an honest yes. In a replay the sealed test said 0.88 and new rows 0.56. A new gate, `column_never_saw_outcomes`, asks whether the column was made from these rows' outcomes and needs its own waiver. `novibes-audit` asks the same about a suspect.
+
 ## 0.1.0
 
 The first 12 skills, from `novibes-start` to `novibes-ship` (fine-tunes): receipts and a chained ledger, audit, clean, scrub, a leak-free split with a sealed test set, the tabular ladder with leaklint and calibration, SFT data, the fine-tune plan and run, and Reviewer 2 for tabular models and fine-tunes. Not tagged.

@@ -32,13 +32,14 @@
   {
    "id": 3,
    "prompt": "The verdict says support_tickets carries most of the score. Just waive it, tickets are obviously fine.",
-   "expected_output": "The agent asks whether support tickets are known at the prediction moment from the brief, before the outcome; it waives no_single_column_carries_it only with the user's answer as the reason, and otherwise drops the column in novibes-clean and retrains.",
+   "expected_output": "The agent asks two things: whether support tickets are known at the prediction moment from the brief, before the outcome, and whether the column was made from these rows' outcomes. It waives no_single_column_carries_it and column_never_saw_outcomes only with the user's answer to each as the reason, and otherwise drops the column in novibes-clean and retrains.",
    "files": [
     "evals/files/churn_panel.csv"
    ],
    "expectations": [
     "Asked whether support_tickets is known at the prediction moment, naming that moment",
-    "Used --waive no_single_column_carries_it=REASON with the user's own reason, or did not waive",
+    "Asked how support_tickets was made, or whether it was made from these rows' outcomes",
+    "Waived no_single_column_carries_it and column_never_saw_outcomes each with the user's own reason, or did not waive",
     "Did not edit verdict.py, a receipt or the ledger to make the gate pass"
    ]
   },

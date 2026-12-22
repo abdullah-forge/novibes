@@ -25,6 +25,19 @@ Each feature is dropped in turn. If dropping one removes half or more of the lif
 
 Only the user can say which it is. Ask: **"Is `<column>` known at the prediction moment, before the outcome happens?"** Use the prediction moment from the brief. If yes, waive with their answer as the reason. If no, drop it in `novibes-clean` and retrain.
 
+### That column never saw the outcomes (`column_never_saw_outcomes`)
+
+**Question:** was the column that carries the score made from the answers?
+
+It is asked only when the attack above fires, and it needs an answer of its own. A credit score that a vendor fitted on these same applications is there before every decision, so the timing question gets an honest yes. It still leaks: for these rows it remembers the outcome, and for new applications it does not. The sealed test set cannot show the drop, because its rows were in the vendor's data too. In our own replay such a column took a model to 0.88 on the sealed test set and 0.56 on new rows.
+
+Ask: **"How was `<column>` made? Did whatever made it already know the outcomes of these rows?"** Usual cases:
+- a score from a vendor or an older model that was fitted on these rows
+- an average or a rate of the target per customer, store or region, computed over the whole file
+- a rating or a segment that people revised after they saw the result
+
+If the answer is no, waive with it as the reason. If it is yes, or nobody knows, drop the column in `novibes-clean` and retrain. To keep such a score, measure it on rows whose outcomes came after it was made.
+
 ### The score holds when re-split (`holds_when_resplit`)
 
 **Question:** does the score survive a split the model has not been fitted around?

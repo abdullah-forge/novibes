@@ -29,7 +29,7 @@ If a rule below says to ask and nobody can answer (a non-interactive run: no que
 12. Report at least 3 seeds and a 95% bootstrap interval, resampled by entity. If the model's interval overlaps the baseline's, say it is not shown to be better than the baseline.
 13. Distrust a very good score. Before reporting one:
     - shuffle the labels: the score must fall to chance;
-    - drop each feature in turn: one column carrying most of the lift is a leak question for the user;
+    - drop each feature in turn: one column carrying most of the lift is a leak question for the user (is it known in time, and was it made without these rows' outcomes?);
     - re-split another way (by entity, or the latest 20% in time): the score must hold.
 14. Change one thing per try. Keep a change only when the paired interval of the gain excludes zero and the gain is larger than the seed-to-seed noise.
 

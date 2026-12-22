@@ -49,10 +49,10 @@ It writes two files to `novibes/01-audit/`:
 
 **Suspects.** For each one:
 1. Show the user the column, the flag in plain words and two or three example values.
-2. Ask one timing question: "Is `<column>` known at `<prediction_moment>`, or is it filled in later?"
+2. Ask two questions: "Is `<column>` known at `<prediction_moment>`, or is it filled in later?" and "Was it made from these rows' outcomes, such as a score from a model fitted on them?"
 3. Write the answer:
    - `drop` with the user's reason, and set the column's role to `drop` too.
-   - `keep` with the reason it is known in time.
+   - `keep` with the reason it is known in time and was not made from the outcomes.
 
 Never decide a suspect on your own, and never write a reason the user did not give. If the user cannot answer now, leave the decision empty: the gate stays shut, which is correct.
 
@@ -89,7 +89,7 @@ Details and thresholds: `references/defects.md`.
 - ID columns whose numbers run with the target.
 - Dates later than the row's time column (a `2026-03` month covers the whole month).
 
-They cannot see a leak spread over several columns, the same entity in train and test (`novibes-split` handles that), or duplicates across the split (`novibes-scrub`). They run on the main file only: the first file with the target column. A clean audit is not proof that nothing leaks; say so when you report it.
+They cannot see a score fitted on these rows' outcomes when it stays under the threshold, a leak spread over several columns, the same entity in train and test (`novibes-split` handles that), or duplicates across the split (`novibes-scrub`). They run on the main file only: the first file with the target column. A clean audit is not proof that nothing leaks; say so when you report it.
 
 ## Formats and limits
 
