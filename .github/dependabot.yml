@@ -1,0 +1,9 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions  # the pinned actions in .github/workflows; gate scripts have no dependencies
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

@@ -2,6 +2,8 @@
 
 Paste this file into your `AGENTS.md` or `CLAUDE.md`. It works without the novibes skills: these are the rules the skills enforce in code. With the skills installed, scripts check most of them for you and refuse to go on when one breaks.
 
+If a rule below says to ask and nobody can answer (a non-interactive run: no question tool, files to deliver), do not stop on a question. Answer it from the task's own files and quote the line; if they are silent, take the reading that cannot flatter the estimate; never waive or weaken a check to get past it; end with a list of every decision you made this way.
+
 ## Before touching data
 
 1. Write the brief first: target, unit (what one row is), prediction moment, the entity that repeats across rows, the metric and why it matches the cost of mistakes, and the dumb baseline to beat.

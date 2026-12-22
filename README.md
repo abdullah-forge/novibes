@@ -56,7 +56,7 @@ python skills/novibes-verdict/scripts/notebook.py analysis.ipynb --target churne
 
 It reports leaks in the code (fitting before the split, target encoding, splits that ignore customers or time), cells run out of order, and a test set used to pick between models. It never says SHIP: reading code cannot test a number. The pipeline can.
 
-> **Status: v0.9.0, all 13 skills built.** v1.0 is planned for 2027-02-16. The plugin install commands, the fine-tuning stages and the plugin evals have not been run end to end yet; if something fails, please [open an issue](https://github.com/abdullah-forge/novibes/issues) with the error. Numbers will appear here only after they are measured.
+> **Status: v0.9.0, all 13 skills built.** v1.0 is planned for 2027-02-16. The fine-tuning stages and the plugin evals have not been run end to end yet, and the plugin install has been tested from a local clone only; if something fails, please [open an issue](https://github.com/abdullah-forge/novibes/issues) with the error. Numbers will appear here only after they are measured.
 
 ## The pipeline
 
@@ -81,6 +81,8 @@ It reports leaks in the code (fitting before the split, target encoding, splits 
 ## Contributing
 
 The most useful thing you can send is a failing case: a dataset, or a description of one, where a gate let a leak through or blocked a split that was fine. Open an issue with it. If novibes kept you from shipping a model that only looked good, a star helps other people find it.
+
+To change the code, read [CONTRIBUTING.md](CONTRIBUTING.md) first: every change reaches `main` through a pull request with green CI.
 
 ## Development
 
