@@ -12,7 +12,7 @@ English | [简体中文](README.zh-CN.md)
 - tabular ML or LLM fine-tuning on the hardware you actually have
 - an honest verdict before you ship
 
-When an agent trains a model, you shouldn't have to take its prose on faith. novibes puts a receipt behind every number—row counts, leak-suspect decisions, split boundaries, baseline comparisons, and a Reviewer 2 check that attacks the score before opening the sealed test set once. Every stage writes a receipt, and the next stage checks that receipt before it runs, so the gates hold in any coding agent, not just ones with hooks.
+When a coding agent trains a model, you should not have to take its word for the score. novibes gives the agent gates it cannot talk its way past, and a receipt at every stage: row counts, leak-suspect decisions, split boundaries, baseline comparisons, and a Reviewer 2 ruling that attacks the score before the sealed test set is opened, once. The next stage checks that receipt before it runs, so the gates hold in any coding agent, not just ones with hooks.
 
 ## What a gate looks like
 
