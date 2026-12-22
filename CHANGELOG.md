@@ -21,6 +21,7 @@ Changed:
 
 Fixed:
 - `novibes-verdict` could say SHIP to a leaked model. A column that carries the score needed one answer, "is it known at the prediction moment?", and a vendor score fitted on these same rows gets an honest yes. In a replay the sealed test said 0.88 and new rows 0.56. A new gate, `column_never_saw_outcomes`, asks whether the column was made from these rows' outcomes and needs its own waiver. `novibes-audit` asks the same about a suspect.
+- `README.md`, `README.zh-CN.md` and `INSTALL.md` said that asking for a model starts novibes. It does not: with the plugin installed and a plain request, Haiku 5.5, Sonnet 5.6 and Opus 5.6 used no novibes skill in 31 of 31 runs. They now say to ask for it by name, which started `novibes-start` in 10 of 10 short runs with Sonnet and Opus.
 
 ## 0.1.0
 

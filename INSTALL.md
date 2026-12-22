@@ -19,7 +19,7 @@ The plugin brings the 13 skills and a Stop hook (see "Referee lock" below).
 
 **Any agent that reads Agent Skills folders.** Copy the `skills/novibes-*` folders into the folder your agent loads skills from. For Claude Code that is `~/.claude/skills/` (every project) or `.claude/skills/` (one project). Each skill folder works on its own: it carries its own copy of the shared scripts.
 
-Then ask the agent to train a model on your data; it starts with `novibes-start`.
+Then ask for novibes by name: "Use novibes to train a model on my data." Without the name, the agent will probably do the work without it.
 
 > Tested with Claude Code 2.1.341 from a local clone (`claude plugin marketplace add <folder>`, then the install above): the 13 skills load and the Stop hook reports a silently edited test. Not tested yet: adding the marketplace from GitHub, and installs on agents other than Claude Code. If one fails, please open an issue with the error.
 

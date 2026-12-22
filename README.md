@@ -46,7 +46,7 @@ In Claude Code:
 /plugin install novibes@novibes
 ```
 
-Then ask it to train a model on your data; it starts with `novibes-start`. Other agents: copy the `skills/novibes-*` folders into the folder your agent loads skills from. No install at all: paste [RULES.md](RULES.md) into your `AGENTS.md` or `CLAUDE.md`. Details and the git hook and GitHub Action: [INSTALL.md](INSTALL.md).
+Then ask for it by name: "Use novibes to train a model on my data." The name matters: asked only for a model, Claude did the work without novibes in [31 of 31 test runs](https://github.com/abdullah-forge/ml-skillset-research/blob/main/pilot/README.md#do-sonnet-and-opus-start-novibes-on-their-own). Other agents: copy the `skills/novibes-*` folders into the folder your agent loads skills from. No install at all: paste [RULES.md](RULES.md) into your `AGENTS.md` or `CLAUDE.md`. Details and the git hook and GitHub Action: [INSTALL.md](INSTALL.md).
 
 Already have a notebook with a great score? Ask your agent to have Reviewer 2 read it, or run it from a clone of this repo. It runs nothing and needs no setup:
 

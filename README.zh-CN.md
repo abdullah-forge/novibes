@@ -46,7 +46,7 @@ receipt: novibes/01-audit/RECEIPT.json (status: fail)
 /plugin install novibes@novibes
 ```
 
-然后让它用你的数据训练一个模型；它会从 `novibes-start` 开始。其他智能体：把 `skills/novibes-*` 文件夹复制到你的智能体加载技能的文件夹。完全不安装：把 [RULES.md](RULES.md) 粘贴进你的 `AGENTS.md` 或 `CLAUDE.md`。详细说明、git hook 和 GitHub Action：[INSTALL.md](INSTALL.md)（英文）。
+然后点名让它使用 novibes：“用 novibes 在我的数据上训练一个模型。”名字很重要：如果只要求训练模型，Claude 在[31 次测试运行中 31 次](https://github.com/abdullah-forge/ml-skillset-research/blob/main/pilot/README.md#do-sonnet-and-opus-start-novibes-on-their-own)都没有使用 novibes。其他智能体：把 `skills/novibes-*` 文件夹复制到你的智能体加载技能的文件夹。完全不安装：把 [RULES.md](RULES.md) 粘贴进你的 `AGENTS.md` 或 `CLAUDE.md`。详细说明、git hook 和 GitHub Action：[INSTALL.md](INSTALL.md)（英文）。
 
 手上已经有一个分数很漂亮的 notebook？让你的智能体请 Reviewer 2 读一遍，或者在本仓库的克隆里直接运行。它不执行任何代码，也不需要任何准备：
 
