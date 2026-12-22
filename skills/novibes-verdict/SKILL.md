@@ -38,6 +38,7 @@ The test set stays sealed. It prints the model and dummy scores on valid and one
 |---|---|---|
 | `shuffled_labels_fall_to_chance` | retrained on each of 3 shufflings of the train labels, the model still keeps half its lift on valid: it gets the labels from somewhere else | no |
 | `no_single_column_carries_it` | dropping one feature removes at least half the lift over the dummy | yes, with the user's answer |
+| `column_never_saw_outcomes` | the same column, a second question; listed only when the gate above fires | yes, with the user's answer |
 | `holds_when_resplit` | pooled train and valid, re-split by the entity or time cut the split did not use: the score falls below valid's | yes |
 | `test_opened_once` | the test set was opened since the split (`unseal.py` or an earlier verdict) | yes, and the card still says so |
 | `referee_locked` | a test, eval script or grader changed without a logged unlock, or an unlock has no closing `referee.py lock` (see `novibes-start`) | no; the test set stays sealed while it fails |
@@ -45,6 +46,7 @@ The test set stays sealed. It prints the model and dummy scores on valid and one
 What to do when one fails:
 - `shuffled_labels_fall_to_chance`: the code reads labels it should not (the valid or test file, a joined table with the outcome). Find it; never waive it.
 - `no_single_column_carries_it`: ask the user **"Is `<column>` known at the prediction moment (`<prediction_moment>`), before the outcome happens?"** Waive only if it is, with their answer as the reason: `--waive no_single_column_carries_it="tickets are logged before the month closes"`. If it is not, drop it in `novibes-clean` and retrain.
+- `column_never_saw_outcomes`: ask the user a second question, **"How was `<column>` made? Did whatever made it already know the outcomes of these rows?"** A vendor's or an older model's score fitted on these rows, or an average of the target, is known in time and still leaks: the test set cannot show it, because its rows helped make the column too. Waive only if the answer is no, with that answer as the reason: `--waive column_never_saw_outcomes="the vendor fitted it in 2022, before any of these applications"`. If it is yes, or nobody knows, drop the column in `novibes-clean` and retrain. A yes to the timing question does not answer this one.
 - `holds_when_resplit`: the model leans on what the split kept together (the same customers, the same period). Report the re-split score as the honest one, or re-split with `novibes-split` by that cut.
 
 **Never tune on valid to make an attack pass.** Changing the model until an attack stops firing turns valid into training data.

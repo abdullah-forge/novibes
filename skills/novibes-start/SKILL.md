@@ -115,12 +115,12 @@ Some runs have nobody to ask: `claude -p`, CI, a scheduled job, or a user who sa
 | Where it asks | Without a user |
 |---|---|
 | `start`: prediction moment, entity, time column | From the files. `none` only after checking the data. If they are silent, name the repeating column as the entity: an estimate too low is safer than one too high. |
-| `audit`: keep or drop a suspect column | Keep it only if the files say it is known at the prediction moment (quote them). Otherwise drop it, reason "not shown to be known at the prediction moment". |
+| `audit`: keep or drop a suspect column | Keep it only if the files say it is known at the prediction moment and was not made from these rows' outcomes (quote them). Otherwise drop it, reason "not shown to be known at the prediction moment" or "not shown to be made without the outcomes". |
 | `clean`: `CHOOSE ONE` date format | The format the README or the file's other dates use; else the one that parses every value. |
 | `scrub`: duplicates stay until the user agrees | Leave them. If `split` then fails `no_exact_twins` (or `few_near_twins`), rerun `scrub` with `--drop-exact` (or `--drop-near`) and split again. |
 | `split`: entities and time both present | Cut the way deployment will: unseen entities mean `--by group`, a later period means `--by time`. |
 | `split`: a gate fails | Fix the split or the data. `--waive` only with a reason quoted from the task's files. With none, keep the failed gate in your report and give the lower number. |
-| `verdict`: "is `<column>` known at the prediction moment?" | Answer from the files and waive with the quote. Silent: it is not known; drop it in `novibes-clean` and rerun. |
+| `verdict`: "is `<column>` known at the prediction moment?" and "was it made from these rows' outcomes?" | Answer each from the files and waive each with its quote. Silent on either: drop it in `novibes-clean` and rerun. |
 
 End with a short list, **Decided without you**: one line per decision (stage, question, answer, where the answer came from). The reasons you wrote and the waives are already in the receipts; the list tells the person where to look.
 

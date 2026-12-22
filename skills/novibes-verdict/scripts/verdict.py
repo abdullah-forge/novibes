@@ -8,7 +8,8 @@ Options: --ws DIR              workspace folder (default: novibes)
          --python EXE          the Python that has the adapter's libraries (default: the one running this)
          --claimed NUMBER      the score that was reported, shown next to the honest one on the card
          --waive GATE=REASON   accept a failing gate on purpose (no_single_column_carries_it,
-                               holds_when_resplit, test_opened_once); the reason goes on the card
+                               column_never_saw_outcomes, holds_when_resplit, test_opened_once); the reason
+                               goes on the card
 Adapter: EXE FILE --fit-predict TRAIN SCORE OUT --rung RUNG [--positive CLASS], see adapter.py. The ladder
   template in novibes-tabular has this mode.
 Exit: 0 SHIP | 1 DON'T SHIP or INCONCLUSIVE | 2 usage | 3 an upstream receipt is missing or stale
@@ -35,8 +36,9 @@ import table as T  # noqa: E402
 import vault as V  # noqa: E402
 
 STAGE = "09-verdict"
-WAIVABLE = ("no_single_column_carries_it", "holds_when_resplit", "test_opened_once")
-ATTACKS = ("shuffled_labels_fall_to_chance", "no_single_column_carries_it", "holds_when_resplit")
+WAIVABLE = ("no_single_column_carries_it", "column_never_saw_outcomes", "holds_when_resplit", "test_opened_once")
+ATTACKS = ("shuffled_labels_fall_to_chance", "no_single_column_carries_it", "column_never_saw_outcomes",
+           "holds_when_resplit")
 OPENS = (*ATTACKS, "referee_locked")  # the test set stays sealed while any of these fails
 CARRY, HOLDOUT = 0.5, 0.2  # one column (or shuffled labels) keeping half the lift is a question; hold out 20%
 SHUFFLES = 3
@@ -183,6 +185,11 @@ def main() -> int:
                                 f"prediction moment ({brief.get('prediction_moment', 'see the brief')})? Ask the "
                                 "user; waive with their answer only if it is" if heavy else
                                 f"no column carries {CARRY:.0%} of the lift (most: {top} {carried.get(top, 0):.0%})"))
+            if heavy:  # a gate of its own: a vendor score fitted on these rows is known in time, and still a leak
+                gates.append(R.gate("column_never_saw_outcomes", False,
+                                    f"was {top} made from these rows' outcomes (a score from a model fitted on them, "
+                                    "an average of the target)? Then the test set is as optimistic as valid, and new "
+                                    "rows score lower. Ask the user; waive with their answer only if it was not"))
         else:
             gates.append(R.gate("no_single_column_carries_it", True, "skipped: no lift over the dummy on valid"))
 

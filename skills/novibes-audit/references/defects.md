@@ -40,15 +40,16 @@ A column is suspect when it alone separates the target this well:
 
 | Flag | Ask the user |
 |---|---|
-| Predicts the target almost alone | "Is `<column>` known at `<prediction_moment>`? Who fills it in, and when?" |
+| Predicts the target almost alone | "Is `<column>` known at `<prediction_moment>`? Who or what fills it in, and when? Did it already know the outcomes of these rows?" |
 | ... by whether it is empty | "Why is `<column>` empty for some rows? Is it filled in only after the outcome?" |
 | IDs run with the target | "How are `<column>` values handed out? Were rows sorted by outcome at some point?" |
 | Later than the row's time column | "Is `<column>` recorded after `<prediction_moment>`? Then it is not available when we predict." |
 
-A strong single column is not always a leak: a real, early signal can be this strong. Keep it only when the user confirms it is known in time, and write down why.
+A strong single column is not always a leak: a real, early signal can be this strong. Keep it only when the user confirms it is known in time and was not made from these rows' outcomes, and write down why.
 
 ## What the checks miss
 
+- A score fitted on these rows' outcomes (a vendor's, an older model's) that stays under 0.95: it looks like a strong, honest column. `novibes-verdict` asks about any column that carries half the score.
 - Leaks spread over several columns (two columns that together reveal the target).
 - The same entity in train and test: `novibes-split` handles it through the brief's `entity_key`.
 - Near-duplicate rows across the split: `novibes-scrub`.
